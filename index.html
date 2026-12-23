@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>স্মার্ট সেচ</title>
+<meta name="theme-color" content="#cfe3ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13211f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
+<style>:root{color-scheme:light dark;--paper:#f3f7f4;--tint:#e4ece7;--line:#cfdcd5;--ink:#14302c;--ink2:#4b635d;--water:#0b6e8f;--on:#fff;--soilC:#a8672a;--tankC:#0e7fa3;--leaf:#2f7d4f;--warn:#8a5a00;--warnBg:#fbeecb;--bad:#b3261e;--badBg:#fbe3df;--sky1:#b9d9e4;--sky2:#e9f3ee;--skyInk:#14302c;font-family:"Noto Sans Bengali","Nirmala UI","Kohinoor Bangla","Bangla Sangam MN",system-ui,sans-serif;font-size:16px;line-height:1.55}@media(prefers-color-scheme:dark){:root{--paper:#13211f;--tint:#1e302d;--line:#2f4541;--ink:#e6f0ec;--ink2:#a3bab3;--water:#4db3cf;--on:#08222b;--soilC:#c98345;--tankC:#2f9db8;--leaf:#6cba88;--warn:#f0c659;--warnBg:#3a2f12;--bad:#ff9c90;--badBg:#43201c}}*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%}body{background:var(--paper);color:var(--ink);-webkit-tap-highlight-color:transparent;padding-bottom:calc(68px + env(safe-area-inset-bottom))}button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid var(--water);outline-offset:2px}h2{font-size:1.45rem;line-height:1.35;margin:0;font-weight:700;text-wrap:balance}h3{font-size:1.06rem;margin:0 0 .5rem;font-weight:700}p{margin:.3rem 0;max-width:62ch}.mut{color:var(--ink2)}.bar{position:absolute;z-index:3;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 8px 24px}.bar strong{font-size:1.05rem;color:var(--skyInk)}.link{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px;border:0;border-radius:20px;background:var(--paper);font-size:.9rem;max-width:62vw}.link span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.link i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--bad)}.link.ok i{background:var(--leaf)}.link.demo i{background:var(--warn);border-radius:2px}nav{position:fixed;z-index:5;inset:auto 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav button{display:grid;justify-items:center;gap:2px;padding:9px 4px 8px;min-height:60px;border:0;background:none;color:var(--ink2);font-size:.84rem}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav [aria-current]{color:var(--water);font-weight:700}.scene{position:relative;overflow:hidden;height:min(122vw,68vh);min-height:400px;background:linear-gradient(var(--sky1),var(--sky2) 60%);transition:filter .5s}.scene svg{display:block;width:100%;height:100%;overflow:visible}.scene.night{--sky1:#17324a;--sky2:#3d6272}.scene.raining{--sky1:#8ba7b1;--sky2:#c3d2d3}.scene.night.raining{--sky1:#142734;--sky2:#345060}.scene.stale{filter:saturate(.25) opacity(.75)}body:has(.scene.night){--skyInk:#eef5f3}.big{font-size:46px;font-weight:700}.mid{font-size:30px;font-weight:700}.idle svg text,.idle .core{display:none}.cap{font-size:15px}.sky-t text{fill:var(--skyInk)}.soil-t text{fill:#fff}.tankN{font-size:25px;font-weight:700;fill:#0b3644;paint-order:stroke;stroke:#ffffffcc;stroke-width:5px;stroke-linejoin:round}.sun{fill:#f4c542}.moon{fill:#f1ecd2;display:none}.cloud{fill:#fff;opacity:.85;transition:transform 2s}.night .sun{display:none}.night .moon{display:block}.night .cloud{opacity:.25}.raining .sun,.raining .moon{display:none}.raining .cloud{fill:#6f8790;opacity:1}.rain{stroke:#5d8fa3;stroke-width:2;stroke-linecap:round;opacity:0;transition:opacity .6s}.raining .rain{opacity:.9}.raining .rain line{animation:fall .9s linear infinite}@keyframes fall{to{transform:translate(-52px,290px)}}#soil{transition:fill 1.5s}#wet{transform-origin:0 250px;transition:transform 1.8s}.grains{fill:#fff;opacity:.09}.turf{fill:#4d8a4b}.roots{fill:none;stroke:#e6cfae;stroke-width:2.500;stroke-linecap:round;opacity:.75}.stem{fill:none;stroke:var(--leaf);stroke-width:6;stroke-linecap:round;transition:stroke 1.5s}.leaf{fill:var(--leaf);transition:transform 1.8s,fill 1.5s}.vein{fill:none;stroke:#ffffff66;stroke-width:1.500}.probe rect,.probe path{fill:#22313a}.probe .wire{fill:none;stroke:#22313a;stroke-width:2.500}.tube,.flow{fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.tube{stroke:#ffffffb0}.night .tube{stroke:#ffffff66}.flow{stroke:#1791b5;stroke-width:4;stroke-dasharray:10 9;opacity:0;transition:opacity .4s}.pumping .flow{opacity:1;animation:flow .5s linear infinite}@keyframes flow{to{stroke-dashoffset:-19}}.drips circle{fill:#1791b5;opacity:0}.pumping .drips circle{animation:drip .9s ease-in infinite}.pumping .drips circle:nth-child(2){animation-delay:.3s}.pumping .drips circle:nth-child(3){animation-delay:.6s}@keyframes drip{0%{opacity:1}100%{opacity:0;transform:translateY(34px)}}.jarBack{fill:#ffffff55}.jar{fill:none;stroke:#f7fbfc;stroke-width:4}.lid rect{fill:#2f4a50}.lid circle{fill:#c9d6d8;stroke:#0f2226;stroke-width:1.500}#water{fill:url(#waterG);transition:transform 1.6s}.wave{animation:wave 5s linear infinite}@keyframes wave{to{transform:translateX(50px)}}.pumping .wave{animation-duration:1.4s}.ping{stroke:#0f2226;stroke-width:1;stroke-dasharray:2 5;opacity:.45}.pump rect{fill:#22313a}.pump path{stroke:#9fd6e6;stroke-width:3;stroke-linecap:round}.spin{transform-origin:112px 233px}.pumping .spin{animation:spin .5s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}#marks line{stroke-width:3;stroke-linecap:round}.m-empty{stroke:#c2362b}.m-low{stroke:#e3a008}.m-full{stroke:#2f7d4f}.coreBg{fill:#ffffff33}#coreFill{fill:#fff;transition:height 1.2s,y 1.2s}#coreMarks line{stroke:#fff;stroke-width:2}.tick{font-size:12px;fill:#fff}.soil-bad .core,.soil-bad #wet{opacity:.2}.tank-bad #water,.tank-bad .ping{opacity:.15}.panel{padding:20px 20px 32px;display:grid;gap:24px;max-width:760px;margin:auto}main:not([data-view=now]) .scene{display:none}main:not([data-view=now]) .panel{padding-top:calc(76px + env(safe-area-inset-top))}body:has(main:not([data-view=now])){--skyInk:var(--ink)}.sec{display:grid;gap:12px}.sec+.sec{border-top:1px solid var(--line);padding-top:24px}.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:var(--tint)}.seg button{min-height:46px;border:0;border-radius:10px;background:none;font-weight:600}.seg [aria-pressed=true]{background:var(--paper);color:var(--water);box-shadow:0 1px 2px #0003}.btn{min-height:50px;padding:10px 20px;border:0;border-radius:12px;background:var(--water);color:var(--on);font-weight:700}.btn.alt{background:var(--tint);color:var(--ink);font-weight:600}.btn.stop{background:var(--bad);color:var(--paper)}.btn:disabled{opacity:.5;cursor:default}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row.grow>*{flex:1 1 150px}.dur{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}.dur output{font-size:1.5rem;font-weight:700;min-width:5.2ch;text-align:right}input[type=range]{width:100%;height:36px;accent-color:var(--water);margin:0}.run{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}.ring{width:92px;height:92px;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:9;stroke:var(--tint)}.ring .p{stroke:var(--water);stroke-linecap:round;transition:stroke-dashoffset 1s linear}.note{padding:12px 16px;border-radius:12px;background:var(--warnBg);color:var(--ink);display:grid;gap:4px}.note.bad{background:var(--badBg)}.note b{color:var(--warn)}.note.bad b{color:var(--bad)}.note p{margin:0}.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0}.facts dt{font-size:.88rem;color:var(--ink2)}.facts dd{margin:0;font-size:1.25rem;font-weight:700}ol.log{list-style:none;margin:0;padding:0}.log li{display:grid;grid-template-columns:5.6em 1fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.log time{color:var(--ink2);font-size:.88rem;padding-top:2px}.f{display:grid;gap:4px}.f label,.f .lb{font-weight:600}.f small{color:var(--ink2);font-size:.88rem}.f input:not([type=range]):not([type=checkbox]){width:100%;min-height:48px;padding:8px 14px;border:1.500px solid var(--line);border-radius:10px;background:var(--paper)}.f .v{display:flex;justify-content:space-between;gap:12px}.f .v output{font-weight:700}.chk{display:flex;gap:12px;align-items:center;min-height:46px;font-weight:600}.chk input{width:22px;height:22px;accent-color:var(--water)}details.g{border-bottom:1px solid var(--line)}details.g>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;font-weight:700;cursor:pointer}details.g>summary::-webkit-details-marker{display:none}details.g>summary span{font-weight:400;color:var(--ink2);font-size:.92rem;text-align:right}details.g>div{display:grid;gap:18px;padding:4px 0 24px}.cal{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.nets{display:grid;margin:0;padding:0;list-style:none}.nets button.n{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;width:100%;min-height:54px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}.nets .cal{padding:5px 0}.nets svg{width:26px;height:20px}.nets path{fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round}.nets path.on{stroke:var(--water)}.nets small{color:var(--ink2)}.chart{margin:0;display:grid;gap:6px}figcaption{font-weight:700}.plot{position:relative}.plot svg{width:100%;height:auto;display:block;touch-action:pan-y}.grid{stroke:var(--line);stroke-width:1}.ax,.refT,.val{font-size:13px;fill:var(--ink2)}.val{fill:var(--ink);font-weight:600}.ref{stroke:var(--ink2);stroke-width:1.500;stroke-dasharray:6 4}.line{fill:none;stroke:var(--c);stroke-width:2.500;stroke-linejoin:round;stroke-linecap:round}.dot{fill:var(--c);stroke:var(--paper);stroke-width:2}.bar[d]{fill:var(--c)}.cross{stroke:var(--ink2);stroke-width:1}.tip{position:absolute;top:-6px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:4px 10px;border-radius:8px;font-size:.88rem;white-space:nowrap;pointer-events:none}.tbl summary{color:var(--ink2);font-size:.9rem;cursor:pointer;padding:6px 0}.tbl table{width:100%;border-collapse:collapse;font-size:.92rem}.tbl th,.tbl td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}.empty{color:var(--ink2);padding:20px 0;margin:0}@media(max-width:520px){.ax,.refT,.val{font-size:19px}}dialog{width:min(520px,100%);max-width:100%;max-height:88dvh;margin:auto auto 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));border:0;border-radius:20px 20px 0 0;background:var(--paper);color:var(--ink);overflow:auto}dialog::backdrop{background:#0b1a18a6}dialog[open]{display:grid;gap:16px}#toast{position:fixed;z-index:9;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);max-width:min(92vw,460px);width:max-content;padding:12px 18px;border-radius:12px;background:var(--ink);color:var(--paper)}#toast:empty{display:none}@media(min-width:700px){dialog{margin:auto;border-radius:20px}.panel{padding-inline:32px}}@media(min-width:1000px){body{padding:0;overflow:hidden}main,main:not([data-view=now]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(440px,.85fr);height:100dvh}.scene,main:not([data-view=now]) .scene{display:block;height:100%}.panel,main:not([data-view=now]) .panel{overflow:auto;align-content:start;margin:0;max-width:none;padding:92px 40px 40px;width:100%}.bar{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(440px,.85fr);gap:0;padding:0;pointer-events:none;align-items:start}.bar>*{pointer-events:auto}.bar strong{padding:22px 28px;font-size:1.2rem}nav{position:static;display:flex;gap:4px;border:0;padding:16px 24px 10px 32px;background:var(--paper);margin-right:14px}nav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:10px;font-size:1rem}nav [aria-current]{background:var(--tint)}nav svg{width:20px;height:20px}.link{position:absolute;top:18px;right:calc((100% - 0px)*.425 + 20px);max-width:240px}body:has(main:not([data-view=now])):has(.scene:not(.night)){--skyInk:#14302c}body:has(.scene.night){--skyInk:#eef5f3!important}}@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.pumping .drips circle{opacity:1}}</style>
+</head>
+<body>
+<header class="bar">
+  <strong>স্মার্ট সেচ</strong>
+  <nav id="nav" aria-label="পাতা">
+    <button data-v="now" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 21v-9m0 0c0-5-3-7-8-7 0 5 3 7 8 7zm0-2c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg>বাগান</button>
+    <button data-v="hist"><svg viewBox="0 0 24 24"><path d="M4 19h16M5 15l4-5 4 3 6-8"/></svg>ইতিহাস</button>
+    <button data-v="set"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M15.500 4.500v5M8.500 14.500v5"/></svg>সেটিংস</button>
+  </nav>
+  <button id="linkBtn" class="link" type="button"><i></i><span>সংযোগ নেই</span></button>
+</header>
+<main data-view="now">
+  <section id="scene" class="scene" aria-label="বাগান"></section>
+  <div id="panel" class="panel"></div>
+</main>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>এই app চালাতে browser-এ JavaScript চালু করুন।</noscript>
+<script type="module">globalThis.PWA=true;
+const bn = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+function el(tag, attrs = {}, ...kids) {              // সব লেখা text node হিসেবে বসে, তাই Wi-Fi-র নামে HTML থাকলেও নিরাপদ
+const svg = tag.startsWith('svg:');
+const n = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag.slice(4)) : document.createElement(tag);
+for (const [k, v] of Object.entries(attrs)) {
+if (v == null || v === false) continue;
+if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+else if (k === 'value' || k === 'checked') n[k] = v;
+else n.setAttribute(k, v === true ? '' : v);
+}
+n.append(...kids.flat().filter(k => k != null && k !== false));
+return n;
+}
+const secs = s => { s = Math.round(s); return s < 60 ? `${bn(s)} সে.` : `${bn(Math.floor(s / 60))} মি.${s % 60 ? ' ' + bn(s % 60) + ' সে.' : ''}`; };
+const clock = t => new Date(t * 1000).toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const SERVICE = '7a1e0001-5c3b-4f7e-9d52-8e64c9a01b01';
+const RX = '7a1e0002-5c3b-4f7e-9d52-8e64c9a01b01', TX = '7a1e0003-5c3b-4f7e-9d52-8e64c9a01b01';
+class LinkError extends Error {}
+class WifiLink {
+kind = 'wifi';
+constructor(base = '') { this.base = base; }
+async open() { await this.request('GET', '/api/state'); }
+close() {}
+async request(method, path, args = {}, pin) {
+const q = new URLSearchParams(args).toString();
+const opt = { method, headers: {}, cache: 'no-store', signal: AbortSignal.timeout(6000) };
+if (pin) opt.headers['X-PIN'] = encodePin(pin);
+let url = this.base + path;
+if (method === 'GET') { if (q) url += '?' + q; }
+else { opt.body = q; opt.headers['Content-Type'] = 'application/x-www-form-urlencoded'; }
+let r;
+try { r = await fetch(url, opt); } catch { throw new LinkError('ESP32-র সাড়া নেই'); }
+let data;
+try { data = await r.json(); } catch { throw new LinkError('ESP32-র উত্তর বোঝা যায়নি'); }
+return { status: r.status, data };
+}
+}
+const encodePin = p => String.fromCharCode(...new TextEncoder().encode(p));
+const u32 = n => new Uint8Array([n >>> 24, n >>> 16, n >>> 8, n]);
+const concat = (...a) => {
+const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0));
+let i = 0;
+for (const x of a) { o.set(x, i); i += x.length; }
+return o;
+};
+const nonce = (dir, ctr) => { const v = new Uint8Array(12); v[0] = dir; v.set(u32(ctr), 8); return v; };
+class BleLink {
+kind = 'ble';
+static supported() { return !!(globalThis.isSecureContext && navigator.bluetooth); }
+static async pick() {                                    // browser নিজের তালিকা দেখায়; user-এর click লাগে
+return navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }, { namePrefix: 'SmartIrrigation' }], optionalServices: [SERVICE] });
+}
+static async known() {                                   // আগে অনুমতি দেওয়া device (Chrome-এ থাকলে)
+try { return (await navigator.bluetooth.getDevices()).filter(d => d.name?.startsWith('SmartIrrigation')); } catch { return []; }
+}
+constructor(device) {
+this.device = device; this.name = device.name;
+this.buf = new Uint8Array(0); this.wait = new Map(); this.id = 0; this.out = 0; this.in = 0;
+this.sending = Promise.resolve(); this.recv = Promise.resolve();
+}
+async open() {
+this.device.addEventListener('gattserverdisconnected', this.lost = () => this.fail('Bluetooth সংযোগ কেটে গেছে'));
+try {
+const gatt = await timeout(this.device.gatt.connect(), 15000, 'Bluetooth-এ যুক্ত হওয়া গেল না। ESP32-র কাছে এসে আবার চেষ্টা করুন।');
+const s = await gatt.getPrimaryService(SERVICE);
+this.rx = await s.getCharacteristic(RX);
+this.tx = await s.getCharacteristic(TX);
+this.tx.addEventListener('characteristicvaluechanged', this.data = e => this.onData(new Uint8Array(e.target.value.buffer.slice(0))));
+await this.tx.startNotifications();
+const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+const mine = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+const reply = new Promise((ok, no) => { this.hello = { ok, no }; });
+await this.write(1, mine);
+const theirs = await timeout(reply, 8000, 'ESP32 Bluetooth-এ সাড়া দেয়নি');
+const pub = await crypto.subtle.importKey('raw', theirs, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+const x = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, kp.privateKey, 256));
+const raw = await crypto.subtle.digest('SHA-256', concat(x, mine, theirs));
+this.key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+} catch (e) {
+this.close();
+throw e instanceof LinkError ? e : new LinkError('Bluetooth সংযোগ হয়নি: ' + (e.message || e));
+}
+}
+close() {
+this.device.removeEventListener('gattserverdisconnected', this.lost);
+this.tx?.removeEventListener('characteristicvaluechanged', this.data);
+if (this.device.gatt.connected) this.device.gatt.disconnect();
+this.fail('সংযোগ বন্ধ');
+}
+fail(msg) {
+this.dead = true;
+const e = new LinkError(msg);
+this.hello?.no(e);
+for (const w of this.wait.values()) w.no(e);
+this.wait.clear();
+}
+write(type, body) {
+const f = concat(new Uint8Array([(body.length + 1) >> 8, (body.length + 1) & 255, type]), body);
+const go = async () => {
+for (let i = 0; i < f.length; i += 180) await this.rx.writeValueWithResponse(f.slice(i, i + 180));
+};
+return this.sending = this.sending.catch(() => {}).then(go);
+}
+onData(d) {
+this.buf = concat(this.buf, d);
+while (this.buf.length >= 2) {
+const n = this.buf[0] << 8 | this.buf[1];
+if (this.buf.length < n + 2) return;
+const f = this.buf.slice(2, n + 2);
+this.buf = this.buf.slice(n + 2);
+if (f[0] === 1) this.hello?.ok(f.slice(1));
+else this.recv = this.recv.then(() => this.open1(f.slice(1))).catch(() => this.close());
+}
+}
+async open1(b) {
+const ctr = (b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]) >>> 0;
+if (ctr <= this.in) throw new LinkError('পুরোনো data');
+const s = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce(2, ctr) }, this.key, b.slice(4));
+this.in = ctr;
+const r = JSON.parse(new TextDecoder().decode(s));
+const w = this.wait.get(r.i);
+if (w) { this.wait.delete(r.i); w.ok({ status: r.s, data: r.d }); }
+}
+async request(method, path, args = {}, pin) {
+if (this.dead) throw new LinkError('Bluetooth সংযোগ নেই');
+const i = ++this.id;
+const msg = { i, m: method, p: path, a: args };
+if (pin) msg.k = pin;
+const ctr = ++this.out;
+const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce(1, ctr) }, this.key, new TextEncoder().encode(JSON.stringify(msg))));
+const reply = new Promise((ok, no) => this.wait.set(i, { ok, no }));
+reply.catch(() => {});
+try {
+await this.write(2, concat(u32(ctr), ct));
+return await timeout(reply, 12000, 'ESP32-র সাড়া নেই');
+} catch (e) {
+this.wait.delete(i);
+throw e instanceof LinkError ? e : new LinkError('Bluetooth-এ পাঠানো যায়নি');
+}
+}
+}
+function timeout(p, ms, msg) {
+let t;
+return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new LinkError(msg)), ms); })]).finally(() => clearTimeout(t));
+}
+const CFG = { soilDryTh: [35, 10, 80], soilWetTh: [55, 15, 95], tankEmptyPct: [10, 5, 30], tankUnlockPct: [15, 8, 40], tankLowPct: [20, 10, 50], tankFullPct: [95, 80, 100], maxRuntimeS: [20, 5, 300], manualMaxS: [30, 5, 300], soakS: [300, 60, 1800], rainClearS: [900, 60, 3600], maxCyclesDay: [10, 1, 50], maxRunStrikes: [3, 1, 10], buzzerEnabled: [1, 0, 1], notifyRain: [1, 0, 1], soilDryMv: [2800, 500, 3300], soilWetMv: [1300, 100, 3000], rainThMv: [2200, 200, 3200], dEmptyMm: [120, 40, 400], dFullMm: [40, 20, 300] };
+class DemoLink {
+kind = 'demo';
+s = { soil: 44, tank: 72, rain: false, pump: false, mode: 'AUTO', since: 0, left: 0, cycles: 3, pumpS: 41, t: 27.4, h: 64 };
+cfg = Object.fromEntries(Object.entries(CFG).map(([k, v]) => [k, v[0]]));
+saved = ['বাড়ির Wi-Fi']; ssid = 'বাড়ির Wi-Fi'; join = 'idle'; joinSsid = ''; log = []; seq = 0; last = Date.now();
+async open() { this.ev('সিস্টেম চালু হয়েছে', 0); this.ev('পাম্প চালু হলো (Auto) — মাটি ৩৪%', 1); this.ev('পাম্প বন্ধ — মাটি যথেষ্ট ভিজেছে, চলেছে ১৪ সে.', 2); }
+close() {}
+ev(text, kind) { this.log.unshift({ seq: ++this.seq, time: Date.now() / 1000 | 0, upS: 0, kind, code: 0, text }); }
+stop(why) { if (this.s.pump) { this.s.pump = false; this.ev('পাম্প বন্ধ — ' + why, 2); } }
+tick() {
+const s = this.s, now = Date.now(), dt = Math.min(5, (now - this.last) / 1000); this.last = now;
+if (s.pump) {
+s.soil = Math.min(100, s.soil + dt * 1.6); s.tank = Math.max(0, s.tank - dt * 1.1); s.pumpS += dt;
+if (s.tank <= this.cfg.tankEmptyPct) this.stop('ট্যাংক খালি');
+else if (s.mode === 'AUTO' ? s.soil >= this.cfg.soilWetTh : now > s.left) this.stop(s.mode === 'AUTO' ? 'মাটি যথেষ্ট ভিজেছে' : 'সময় শেষ');
+} else {
+s.soil = Math.max(5, Math.min(100, s.soil + dt * (s.rain ? .5 : -.35)));
+if (s.rain) s.tank = Math.min(100, s.tank + dt * .4);
+if (s.mode === 'AUTO' && !s.rain && s.soil < this.cfg.soilDryTh && s.tank > this.cfg.tankUnlockPct) { s.pump = true; s.since = now; s.cycles++; this.ev('পাম্প চালু হলো (Auto)', 1); }
+}
+}
+state() {
+this.tick(); const s = this.s, c = this.cfg, now = Date.now(), al = [];
+const locked = s.tank <= c.tankEmptyPct;
+if (locked) al.push('TANK_EMPTY'); if (s.tank <= c.tankLowPct) al.push('TANK_LOW'); if (s.tank >= c.tankFullPct) al.push('TANK_FULL'); if (s.rain) al.push('RAIN');
+const st = s.mode === 'MANUAL' ? (s.pump ? 'MANUAL_RUN' : 'MANUAL_IDLE') : s.pump ? 'WATERING' : locked ? 'TANK_LOCK' : s.rain ? 'RAIN_PAUSE' : 'MONITORING';
+return { fw: 'ডেমো', id: 'DEMO', upS: 5400, time: now / 1000 | 0, mode: s.mode, state: st, stateText: '', block: locked ? 'TANK_EMPTY' : 'NONE', blockText: '', pump: s.pump, runS: s.pump ? (now - s.since) / 1000 | 0 : 0, manualLeftS: s.pump && s.mode === 'MANUAL' ? Math.ceil((s.left - now) / 1000) : 0, cyclesToday: s.cycles, pumpSecToday: Math.round(s.pumpS), strikes: 0, ready: true, pinSet: true,
+soil: { pct: Math.round(s.soil), mv: 2000, valid: true, fault: false }, rain: { raining: s.rain, mv: 3000, valid: true, fault: false }, tank: { pct: Math.round(s.tank), cm: 12 - s.tank * .08, valid: true, fault: false, locked }, dht: { t: s.t, h: s.h, valid: true, fault: false },
+th: { dry: c.soilDryTh, wet: c.soilWetTh, empty: c.tankEmptyPct, low: c.tankLowPct, full: c.tankFullPct, manualMax: c.manualMaxS },
+alerts: al.map(id => ({ id, muted: false })), wifi: { online: true, ssid: this.ssid, ip: '192.168.1.105', rssi: -54, ap: false }, telegram: { configured: false, linked: false }, mqtt: { configured: true, connected: true }, lastEvent: this.seq, lcd: true, heap: 120000 };
+}
+async request(m, p, a = {}) {
+await new Promise(r => setTimeout(r, 60));
+const ok = (data, status = 200) => ({ status, data }), s = this.s;
+if (m === 'GET') switch (p) {
+case '/api/state': return ok(this.state());
+case '/api/events': { const l = this.log.filter(e => !a?.before || e.seq < a.before).slice(0, a?.limit || 60); return ok({ events: l.slice(0, 12), ...(l.length > 12 && { more: true }) }); }
+case '/api/history': { const d = [], t = new Date(); for (let i = 0; i < 7; i++) { const x = new Date(t - i * 864e5); d.push({ day: x.getFullYear() * 1e4 + (x.getMonth() + 1) * 100 + x.getDate(), cycles: i ? [4, 2, 5, 0, 3, 4][i - 1] : s.cycles, manualRuns: i % 3 ? 0 : 1, pumpS: i ? [62, 31, 78, 0, 44, 58][i - 1] : Math.round(s.pumpS) }); } return ok({ days: d }); }
+case '/api/trend': { const o = { stepS: 600, ageS: 20, soil: [], tank: [], temp: [], hum: [] }; let v = 52, w = 96; for (let i = 0; i < 144; i++) { v -= .32 + .1 * Math.sin(i / 4.5); if (v < 35) { v = 56; w -= 5; } o.soil.push(Math.round(v)); o.tank.push(Math.round(w)); o.temp.push(+(25 + 4 * Math.sin((i - 60) / 46)).toFixed(1)); o.hum.push(Math.round(64 - 9 * Math.sin((i - 60) / 46))); } return ok(o); }
+case '/api/config': return ok({ values: { ...this.cfg }, limits: Object.fromEntries(Object.entries(CFG).map(([k, [d, lo, hi]]) => [k, [lo, hi, d]])) });
+case '/api/scan': return ok({ networks: [{ ssid: 'বাড়ির Wi-Fi', rssi: -54, open: false, saved: true }, { ssid: 'অফিসের Wi-Fi', rssi: -61, open: false, saved: false }, { ssid: 'Guest', rssi: -78, open: true, saved: false }] });
+case '/api/wifi': return ok({ online: true, ssid: this.ssid, ip: '192.168.1.105', rssi: -54, ap: false, join: this.join, joinSsid: this.joinSsid, joinError: '', saved: this.saved });
+case '/api/net': return ok({ pinSet: true, mqHost: '192.168.1.10', mqPort: 1883, mqUser: 'irrigation', mqPassSet: true, mqConnected: true, mqTopic: 'smart-irrigation/DEMO', tgSet: false, tgLinked: false });
+}
+if (p === '/api/cmd') {
+const act = a.action; let msg = 'ঠিক আছে';
+if (act === 'pump_on') {
+if (s.mode !== 'MANUAL') return ok({ ok: false, message: 'আগে Manual mode চালু করুন' }, 409);
+if (s.tank <= this.cfg.tankEmptyPct) return ok({ ok: false, message: 'ট্যাংক খালি — পাম্প চালানো যাবে না' }, 409);
+const d = Math.min(+a.duration || 30, this.cfg.manualMaxS); s.pump = true; s.since = Date.now(); s.left = s.since + d * 1000; this.ev('পাম্প চালু হলো (Manual)', 1); msg = 'পাম্প চালু';
+} else if (act === 'pump_off') this.stop('আপনি বন্ধ করেছেন');
+else if (act === 'mode_auto' || act === 'mode_manual') { this.stop('mode বদল'); s.mode = act === 'mode_auto' ? 'AUTO' : 'MANUAL'; }
+else if (act === 'demo_rain') s.rain = !s.rain; else if (act === 'demo_tank') s.tank = s.tank > 50 ? 8 : 90;
+return ok({ ok: true, message: msg });
+}
+if (p === '/api/config') { for (const k in a) this.cfg[k] = +a[k]; return ok({ values: { ...this.cfg } }); }
+if (p === '/api/wifi') { this.join = 'connecting'; this.joinSsid = a.ssid; setTimeout(() => { this.join = 'ok'; this.ssid = a.ssid; if (!this.saved.includes(a.ssid)) this.saved.unshift(a.ssid); }, 2500); return ok({ ok: true }); }
+if (p === '/api/wifi/forget') { this.saved = this.saved.filter(x => x !== a.ssid); return ok({ saved: this.saved }); }
+return ok({ ok: true, message: 'ডেমোতে সংরক্ষণ হয় না' });
+}
+}
+const JAR = { x: 38, y: 128, w: 104, h: 122 }, GROUND = 250, DEEP = 470;
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgb = c => `rgb(${c})`;
+const DRY = [154, 107, 64], WET = [61, 41, 30], LEAF = [47, 125, 79], WILT = [158, 142, 58];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const leaf = (x, y, s, dir) => `<g transform="translate(${x} ${y})"><g class="leaf" data-dir="${dir}"><path d="M0 0C${dir * 12 * s} ${-22 * s} ${dir * 42 * s} ${-26 * s} ${dir * 58 * s} ${-8 * s}C${dir * 44 * s} ${8 * s} ${dir * 16 * s} ${10 * s} 0 0Z"/><path class="vein" d="M0 0Q${dir * 28 * s} ${-10 * s} ${dir * 50 * s} ${-8 * s}"/></g></g>`;
+const rain = Array.from({ length: 34 }, (_, i) => `<line x1="${-180 + i * 23}" y1="-20" x2="${-185 + i * 23}" y2="-4" style="animation-delay:${-((i * 37) % 90) / 100}s"/>`).join('');
+const grains = Array.from({ length: 70 }, (_, i) => `<ellipse cx="${(i * 83) % 760 - 180}" cy="${GROUND + 16 + (i * 47) % 205}" rx="${1.5 + i % 4}" ry="${1 + i % 3}"/>`).join('');
+function createScene(root) {
+root.innerHTML = `<svg viewBox="0 0 400 ${DEEP}" preserveAspectRatio="xMidYMax meet" role="img" aria-labelledby="sceneTitle">
+<title id="sceneTitle">বাগানের বর্তমান অবস্থা</title>
+<defs>
+<clipPath id="jarClip"><path d="M${JAR.x + 4} ${JAR.y + 2}h${JAR.w - 8}v${JAR.h - 18}q0 14-14 14h${-(JAR.w - 36)}q-14 0-14-14z"/></clipPath>
+<linearGradient id="moist" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2b1b13" stop-opacity=".95"/><stop offset=".72" stop-color="#3a261a" stop-opacity=".75"/><stop offset="1" stop-color="#3a261a" stop-opacity="0"/></linearGradient>
+<linearGradient id="waterG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#37a9c9"/><stop offset="1" stop-color="#0b6787"/></linearGradient>
+</defs>
+<g class="sun"><circle cx="318" cy="74" r="25"/></g>
+<g class="moon"><path d="M330 52a25 25 0 1 0 12 40a21 21 0 0 1-12-40z"/></g>
+<g class="cloud"><path d="M232 104q-22 0-22-18t22-18q4-24 32-24q24 0 32 20q30-4 32 20q2 20-24 20z"/></g>
+<g class="rain">${rain}</g>
+<rect id="soil" x="-2000" y="${GROUND}" width="4400" height="800"/>
+<rect id="wet" x="-2000" y="${GROUND}" width="4400" height="220" fill="url(#moist)"/>
+<g class="grains">${grains}</g>
+<path class="turf" d="M-2000 ${GROUND}H2400v7H-2000z"/>
+<g class="roots"><path d="M276 252c-2 26-22 34-34 62M276 252c0 34 6 50 0 92M277 254c6 24 26 30 36 56M262 288c-14 4-22 14-26 22M276 300c10 10 14 22 14 34M300 288c10 2 18 8 22 14"/></g>
+<g class="plant">
+<path class="stem" d="M276 ${GROUND + 2}C272 214 282 176 276 134"/>
+${leaf(275, 226, .92, -1)}${leaf(277, 212, 1, 1)}${leaf(277, 188, .9, -1)}${leaf(278, 172, .86, 1)}${leaf(277, 150, .68, -1)}${leaf(276, 138, .66, 1)}
+</g>
+<g class="probe"><rect x="192" y="232" width="15" height="92" rx="3"/><path d="M192 316l7.500 14l7.500-14z"/><path class="wire" d="M199 232c0-16-16-12-22-22"/></g>
+<path class="tube" d="M112 236V112q0-14 14-14h106q16 0 16 16v128q0 6 6 6h16"/>
+<path class="flow" d="M112 236V112q0-14 14-14h106q16 0 16 16v128q0 6 6 6h16"/>
+<g class="drips"><circle cx="272" cy="252" r="3"/><circle cx="272" cy="252" r="3"/><circle cx="272" cy="252" r="3"/></g>
+<g clip-path="url(#jarClip)">
+<rect class="jarBack" x="${JAR.x}" y="${JAR.y}" width="${JAR.w}" height="${JAR.h}"/>
+<g id="water"><path class="wave" d="M-62 0${'q12.500-5 25 0t25 0'.repeat(6)}V160H-62z"/></g>
+</g>
+<path class="ping" id="ping" d="M70 134V200"/>
+<g class="pump"><rect x="98" y="222" width="28" height="22" rx="5"/><g class="spin"><path d="M112 226v14M105 233h14"/></g></g>
+<path class="jar" d="M${JAR.x + 2} ${JAR.y}v${JAR.h - 16}q0 16 16 16h${JAR.w - 36}q16 0 16-16V${JAR.y}"/>
+<g id="marks"></g>
+<g class="lid"><rect x="${JAR.x - 3}" y="118" width="${JAR.w + 6}" height="12" rx="4"/><rect x="54" y="108" width="34" height="11" rx="2"/><circle cx="63" cy="122" r="5"/><circle cx="79" cy="122" r="5"/></g>
+<g class="sky-t"><text id="tTemp" x="24" y="71" class="mid"></text><text id="tHum" x="24" y="89" class="cap"></text></g>
+<text id="tTank" x="${JAR.x + 42}" y="196" class="tankN" text-anchor="middle"></text>
+<g class="soil-t"><text id="tSoil" x="24" y="336" class="big"></text><text id="tSoilW" x="24" y="360" class="cap"></text></g>
+<g class="core"><rect class="coreBg" x="358" y="276" width="14" height="170" rx="7"/><rect id="coreFill" x="358" width="14" rx="7"/><g id="coreMarks"></g></g>
+</svg>`;
+const $ = id => root.querySelector('#' + id), leaves = [...root.querySelectorAll('.leaf')];
+let marksKey = '';
+function marks(th) {
+const key = JSON.stringify(th);
+if (key === marksKey) return;
+marksKey = key;
+const jy = p => JAR.y + 2 + (JAR.h - 4) * (1 - p / 100), cy = p => 446 - 1.7 * p;
+$('marks').replaceChildren(...[[th.empty, 'm-empty'], [th.low, 'm-low'], [th.full, 'm-full']].map(([p, c]) =>
+el('svg:line', { x1: JAR.x + JAR.w - 16, x2: JAR.x + JAR.w - 3, y1: jy(p), y2: jy(p), class: c })));
+$('coreMarks').replaceChildren(...[[th.dry, 'চালু'], [th.wet, 'বন্ধ']].flatMap(([p, t]) => [
+el('svg:line', { x1: 352, x2: 378, y1: cy(p), y2: cy(p) }),
+el('svg:text', { x: 347, y: cy(p) + 4, 'text-anchor': 'end', class: 'tick' }, `${t} ${bn(p)}%`)]));
+}
+return {
+update(s, live) {
+const soilOk = s.soil.valid && !s.soil.fault, tankOk = s.tank.valid && !s.tank.fault;
+const sp = soilOk ? s.soil.pct : 0, tp = tankOk ? s.tank.pct : 0;
+const hr = new Date().getHours(), raining = !!s.rain.raining && !s.rain.fault;
+root.classList.toggle('night', hr < 6 || hr >= 18);
+root.classList.toggle('raining', raining);
+root.classList.toggle('pumping', !!s.pump);
+root.classList.toggle('idle', !!s.idle);
+root.classList.toggle('stale', !live);
+root.classList.toggle('soil-bad', !soilOk);
+root.classList.toggle('tank-bad', !tankOk);
+marks(s.th);
+const w = soilOk ? clamp(sp / 80, 0, 1) : .3;
+$('soil').style.fill = soilOk ? rgb(mix(DRY, WET, w)) : '#7d7a74';
+$('wet').style.transform = `scaleY(${soilOk ? .08 + sp / 100 * .92 : 0})`;
+const thirst = soilOk ? clamp((s.th.dry + 8 - sp) / (s.th.dry + 8), 0, 1) : 0;
+for (const l of leaves) l.style.transform = `rotate(${l.dataset.dir * thirst * 52}deg)`;
+root.querySelector('.plant').style.setProperty('--leaf', rgb(mix(LEAF, WILT, thirst)));
+const wy = JAR.y + 2 + (JAR.h - 4) * (1 - tp / 100);
+$('water').style.transform = `translate(${JAR.x}px,${tp > 0 ? wy : JAR.y + JAR.h + 8}px)`;
+$('ping').setAttribute('d', `M71 128V${Math.min(wy, JAR.y + JAR.h - 4)}`);
+$('tTank').textContent = tankOk ? bn(tp) + '%' : 'ত্রুটি';
+$('tSoil').textContent = soilOk ? bn(sp) + '%' : 'ত্রুটি';
+$('tSoilW').textContent = !soilOk ? 'মাটির sensor দেখুন' : sp < s.th.dry ? 'মাটি শুকনো' : sp <= s.th.wet ? 'মাটি ঠিক আছে' : 'মাটি ভালো ভেজা';
+$('tTemp').textContent = s.dht.valid ? bn((+s.dht.t).toFixed(1)) + '°' : '–';
+$('tHum').textContent = (s.dht.valid ? `আর্দ্রতা ${bn(Math.round(s.dht.h))}%` : 'তাপমাত্রা পাওয়া যাচ্ছে না') + (s.rain.fault ? '' : raining ? ', বৃষ্টি হচ্ছে' : ', বৃষ্টি নেই');
+const h = Math.max(14, 1.7 * sp);
+$('coreFill').setAttribute('height', h); $('coreFill').setAttribute('y', 446 - h);
+$('sceneTitle').textContent = `মাটি ${bn(sp)}%, ট্যাংক ${bn(tp)}%, পাম্প ${s.pump ? 'চলছে' : 'বন্ধ'}`;
+},
+};
+}
+const W = 640, H = 210, L = 38, R = 14, T = 14, B = 26;
+function lineChart({ title, color, points, refs = [], unit = '%', max = 100, fmtX, empty }) {
+const box = el('figure', { class: 'chart', style: `--c:var(${color})` }, el('figcaption', {}, title));
+const ok = points.filter(p => p.v != null);
+if (ok.length < 2) { box.append(el('p', { class: 'empty' }, empty)); return box; }
+const t0 = points[0].t, t1 = points.at(-1).t, x = t => L + (W - L - R) * (t - t0) / (t1 - t0 || 1), y = v => T + (H - T - B) * (1 - v / max);
+let d = '', pen = false;
+for (const p of points) { if (p.v == null) { pen = false; continue; } d += `${pen ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`; pen = true; }
+const svg = el('svg:svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${title}: এখন ${bn(ok.at(-1).v)}${unit}` });
+for (const g of [0, 25, 50, 75, 100]) svg.append(el('svg:line', { class: 'grid', x1: L, x2: W - R, y1: y(g), y2: y(g) }), el('svg:text', { class: 'ax', x: L - 6, y: y(g) + 4, 'text-anchor': 'end' }, bn(g)));
+for (let i = 0; i <= 4; i++) svg.append(el('svg:text', { class: 'ax', x: x(t0 + (t1 - t0) * i / 4), y: H - 6, 'text-anchor': i ? i === 4 ? 'end' : 'middle' : 'start' }, fmtX(t0 + (t1 - t0) * i / 4)));
+for (const [i, r] of refs.entries()) svg.append(el('svg:line', { class: 'ref', x1: L, x2: W - R, y1: y(r.v), y2: y(r.v) }), el('svg:text', { class: 'refT', x: L + 6, y: y(r.v) + (i === 0 && refs.length > 1 ? 7 : -5), 'dominant-baseline': i === 0 && refs.length > 1 ? 'hanging' : 'auto' }, `${r.name} ${bn(r.v)}${unit}`));
+svg.append(el('svg:path', { class: 'line', d }));
+const last = ok.at(-1);
+svg.append(el('svg:circle', { class: 'dot', cx: x(last.t), cy: y(last.v), r: 5 }));
+const cross = el('svg:line', { class: 'cross', y1: T, y2: H - B }), mark = el('svg:circle', { class: 'dot', r: 5 });
+const hov = el('svg:g', { visibility: 'hidden' }, cross, mark), tip = el('div', { class: 'tip', hidden: true });
+svg.append(hov);
+const wrap = el('div', { class: 'plot' }, svg, tip);
+const move = e => {
+const r = svg.getBoundingClientRect(), t = t0 + (t1 - t0) * ((e.clientX - r.left) / r.width * W - L) / (W - L - R);
+const p = ok.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a), px = x(p.t);
+cross.setAttribute('x1', px); cross.setAttribute('x2', px); mark.setAttribute('cx', px); mark.setAttribute('cy', y(p.v));
+hov.setAttribute('visibility', 'visible'); tip.hidden = false; tip.textContent = `${fmtX(p.t)}  ${bn(p.v)}${unit}`;
+tip.style.left = Math.min(82, Math.max(18, px / W * 100)) + '%';
+};
+const off = () => { hov.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', off);
+const step = Math.max(1, Math.ceil(ok.length / 24)), rows = ok.filter((_, i) => i % step === 0 || i === ok.length - 1);
+box.append(wrap, table(['সময়', title], rows.map(p => [fmtX(p.t), bn(p.v) + unit])));
+return box;
+}
+function dayBars(days, title) {
+const box = el('figure', { class: 'chart', style: '--c:var(--water)' }, el('figcaption', {}, title));
+if (!days.length) { box.append(el('p', { class: 'empty' }, 'এখনো কোনো দিনের হিসাব নেই। প্রথম সেচের পর এখানে দেখা যাবে।')); return box; }
+const max = Math.max(10, ...days.map(d => d.pumpS)), slot = (W - L - R) / 7, tip = el('div', { class: 'tip', hidden: true });
+const svg = el('svg:svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': title });
+svg.append(el('svg:line', { class: 'grid', x1: L, x2: W - R, y1: H - B, y2: H - B }));
+[...days].reverse().forEach((d, i) => {
+const cx = L + slot * (i + .5), h = (H - B - T - 18) * d.pumpS / max, y = H - B - h, r = Math.min(4, h);
+const g = el('svg:g', { tabindex: 0, 'aria-label': `${dayName(d.day)}: ${secs(d.pumpS)}` },
+el('svg:rect', { x: cx - slot / 2, y: T, width: slot, height: H - T - B, fill: 'transparent' }),
+h > 0 && el('svg:path', { class: 'bar', d: `M${cx - 11} ${H - B}V${y + r}q0 ${-r} ${r} ${-r}h${22 - 2 * r}q${r} 0 ${r} ${r}V${H - B}z` }),
+el('svg:text', { class: 'val', x: cx, y: y - 6, 'text-anchor': 'middle' }, bn(d.pumpS)),
+el('svg:text', { class: 'ax', x: cx, y: H - 6, 'text-anchor': 'middle' }, dayName(d.day)));
+const show = () => { tip.hidden = false; tip.textContent = `${dayName(d.day)}: ${secs(d.pumpS)}, ${bn(d.cycles)} বার Auto, ${bn(d.manualRuns)} বার হাতে`; tip.style.left = Math.min(72, Math.max(28, cx / W * 100)) + '%'; };
+g.addEventListener('pointerenter', show); g.addEventListener('focus', show); g.addEventListener('pointerleave', () => tip.hidden = true); g.addEventListener('blur', () => tip.hidden = true);
+svg.append(g);
+});
+box.append(el('div', { class: 'plot' }, svg, tip), table(['দিন', 'পাম্প', 'Auto', 'হাতে'], days.map(d => [dayName(d.day), secs(d.pumpS), bn(d.cycles), bn(d.manualRuns)])));
+return box;
+}
+function dayName(k) {
+if (k < 2e6) return 'দিন ' + bn(k - 1e6 + 1);                // ESP32 ইন্টারনেট থেকে তারিখ পায়নি
+return new Date(Math.floor(k / 1e4), Math.floor(k / 100) % 100 - 1, k % 100).toLocaleDateString('bn-BD', { weekday: 'short' });
+}
+const table = (head, rows) => el('details', { class: 'tbl' }, el('summary', {}, 'সংখ্যায় দেখুন'),
+el('table', {}, el('thead', {}, el('tr', {}, head.map(h => el('th', {}, h)))), el('tbody', {}, rows.map(r => el('tr', {}, r.map(c => el('td', {}, c)))))));
+const $ = s => document.querySelector(s);
+const main = $('main'), panel = $('#panel'), sheet = $('#sheet'), scene = createScene($('#scene'));
+let link = null, S = null, pin = store.get('pin') || '', view = 'now', fails = 0, live = false, gen = 0, update = null, lastEvent = -1;
+const IDLE = { idle: true, mode: 'AUTO', state: '', pump: false, soil: { pct: 46, valid: true }, tank: { pct: 60, valid: true }, rain: {}, dht: { valid: false }, th: { dry: 35, wet: 55, empty: 10, low: 20, full: 95, manualMax: 30 } };
+const fill = (n, ...k) => n.replaceChildren(...k.flat().filter(x => x != null && x !== false));
+let toastT;
+function toast(msg) { $('#toast').textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').textContent = '', 4500); }
+const btn = (text, onclick, cls = '', attrs = {}) => el('button', { type: 'button', class: ('btn ' + cls).trim(), onclick, ...attrs }, text);
+const sec = (...k) => el('section', { class: 'sec' }, ...k);
+async function busy(b, fn) { b.disabled = true; try { return await fn(); } catch (e) { toast(e.message); } finally { b.disabled = false; } }
+let pending = null;                                          // খোলা form-এর উত্তর যার জন্য অপেক্ষা
+function settle(v) { const p = pending; pending = null; p?.(v); }
+function openSheet(...kids) { settle(null); fill(sheet, ...kids); if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+function closeSheet() { if (sheet.open) sheet.close(); }
+sheet.addEventListener('close', () => { if (!sheet.open) settle(null); });    // close event দেরিতে আসে; মাঝে নতুন sheet খুলে থাকলে বাদ
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+async function get(path, args) {
+if (!link) throw new LinkError('আগে ESP32-র সঙ্গে যুক্ত হোন');
+const r = await link.request('GET', path, args);
+if (r.status !== 200) throw new Error(r.data?.error || 'ESP32 উত্তর দিতে পারেনি');
+return r.data;
+}
+async function post(path, args = {}) {                       // PIN লাগলে নিজেই চেয়ে নেয়
+if (!link) throw new LinkError('আগে ESP32-র সঙ্গে যুক্ত হোন');
+for (let wrong = false; ;) {
+const r = await link.request('POST', path, args, pin);
+if (r.status === 200) return r.data;
+if (r.status === 401) { const p = await askPin(wrong || !!pin); if (p == null) throw new Error('PIN দেওয়া হয়নি'); wrong = true; pin = p; continue; }
+if (r.status === 428) { if (!await createPin()) throw new Error('আগে একটি PIN বানান'); continue; }
+throw new Error(r.data?.error || r.data?.message || 'কাজটি হয়নি');
+}
+}
+function savePin(p, keep) { pin = p; store.set('pin', keep ? p : null); }
+function formSheet(title, text, fields, okText, onOk) {      // উত্তর, বা বাতিল করলে null
+const err = el('p', { class: 'note bad', role: 'alert', hidden: true }), ok = el('button', { class: 'btn' }, okText);
+openSheet(el('form', { class: 'sec', onsubmit: async e => {
+e.preventDefault(); err.hidden = true; ok.disabled = true;
+try { const v = await onOk(); const p = pending; pending = null; closeSheet(); p?.(v); }
+catch (x) { err.textContent = x.message; err.hidden = false; } finally { ok.disabled = false; }
+} }, el('h2', {}, title), text && el('p', { class: 'mut' }, text), ...fields, err, el('div', { class: 'row grow' }, ok, btn('বাতিল', closeSheet, 'alt'))));
+sheet.querySelector('input')?.focus();
+return new Promise(done => { pending = done; });
+}
+function askPin(wrong) {
+const i = el('input', { id: 'pin', type: 'password', autocomplete: 'current-password', maxlength: 32, required: true });
+const keep = el('input', { type: 'checkbox', checked: true });
+return formSheet('PIN দিন', wrong ? 'আগের PIN মেলেনি। আবার লিখুন।' : 'পাম্প চালাতে ও সেটিংস বদলাতে PIN লাগে।',
+[el('div', { class: 'f' }, el('label', { for: 'pin' }, 'PIN'), i), el('label', { class: 'chk' }, keep, 'এই ফোনে মনে রাখুন')], 'এগিয়ে যান',
+async () => {
+const r = await link.request('POST', '/api/auth', {}, i.value);
+if (r.status !== 200) throw new Error(r.data.error);
+savePin(i.value, keep.checked);
+return i.value;
+});
+}
+function createPin() {
+const a = el('input', { id: 'p1', type: 'password', autocomplete: 'new-password', minlength: 4, maxlength: 32, required: true });
+const b = el('input', { id: 'p2', type: 'password', autocomplete: 'new-password', minlength: 4, maxlength: 32, required: true });
+return formSheet('একটি PIN বানান', 'এই PIN ছাড়া কেউ আপনার পাম্প চালাতে বা সেটিংস বদলাতে পারবে না। অন্তত ৪ অক্ষর দিন।',
+[el('div', { class: 'f' }, el('label', { for: 'p1' }, 'নতুন PIN'), a), el('div', { class: 'f' }, el('label', { for: 'p2' }, 'আবার লিখুন'), b)], 'PIN সংরক্ষণ করুন',
+async () => {
+if (a.value !== b.value) throw new Error('দুটি PIN এক নয়');
+const r = await link.request('POST', '/api/net', { newpin: a.value }, pin);
+if (r.status !== 200) throw new Error(r.data.error);
+savePin(a.value, true);
+return true;
+});
+}
+async function connect(l, { quiet } = {}) {
+const g = ++gen;
+link?.close();
+link = null; S = null; live = false; fails = 0;
+try { await l.open(); } catch (e) { if (!quiet) toast(e.message); paintLink(); return false; }
+if (g !== gen) { l.close(); return false; }
+link = l;
+await poll(g);
+draw();
+entry();
+return true;
+}
+async function poll(g) {
+if (g !== gen) return;
+try {
+const r = await get('/api/state');
+if (g !== gen) return;
+S = r; fails = 0; live = true;
+} catch {
+if (g !== gen) return;
+if (++fails >= 2) live = false;
+if (link?.dead) return void revive(g);
+}
+paint();
+setTimeout(() => poll(g), live ? 1000 : 2500);
+}
+async function revive(g) {                                    // Bluetooth কেটে গেলে নিজে থেকে আবার যুক্ত
+live = false; paint();
+for (let i = 0; g === gen; i++) {
+const l = new BleLink(link.device);
+try { await l.open(); if (g !== gen) { l.close(); return; } link = l; toast('আবার যুক্ত হয়েছে'); return poll(g); }
+catch { await new Promise(r => setTimeout(r, Math.min(15000, 2000 * (i + 1)))); }
+}
+}
+async function viaBluetooth(b) {
+if (!BleLink.supported()) return void bleHelp();
+let dev;
+try { dev = await BleLink.pick(); } catch (e) { if (e.name !== 'NotFoundError') toast('Bluetooth চালু আছে কি না দেখুন'); return; }
+b.textContent = 'যুক্ত হচ্ছে…';
+await connect(new BleLink(dev));
+b.textContent = 'Bluetooth দিয়ে যুক্ত হোন';
+}
+function bleHelp() {
+openSheet(el('h2', {}, 'এখান থেকে Bluetooth চলবে না'),
+el('p', {}, isSecureContext ? 'এই browser Bluetooth সমর্থন করে না। Android ফোনে বা কম্পিউটারে Chrome বা Edge দিয়ে খুলুন। iPhone-এর Safari-তে Bluetooth চলে না, সেখানে Wi-Fi ব্যবহার করুন।' : 'Browser শুধু https ঠিকানার পাতাকে Bluetooth ব্যবহার করতে দেয়। এই পাতাটি ESP32 থেকে Wi-Fi দিয়ে এসেছে, তাই এখানে Wi-Fi দিয়েই চালান।'),
+btn('ঠিক আছে', closeSheet));
+}
+function entry() {
+if (!S || link.kind === 'demo') return;
+if (!S.wifi.online) wifiSheet(true);
+else if (!S.pinSet) createPin();
+}
+function paintLink() {
+const b = $('#linkBtn'), t = b.lastElementChild;
+b.className = 'link' + (link?.kind === 'demo' ? ' demo' : live ? ' ok' : '');
+t.textContent = !link ? 'যুক্ত নেই' : link.kind === 'demo' ? 'ডেমো' : !live ? 'খোঁজা হচ্ছে…' : link.kind === 'ble' ? 'Bluetooth' : S.wifi.ssid || 'Wi-Fi';
+}
+$('#linkBtn').onclick = () => {
+if (!link) return toast('নিচের বোতাম দিয়ে যুক্ত হোন');
+const w = S?.wifi || {};
+openSheet(el('h2', {}, link.kind === 'demo' ? 'ডেমো চলছে' : live ? 'ESP32 যুক্ত আছে' : 'ESP32-কে খোঁজা হচ্ছে'),
+link.kind === 'demo' ? el('p', {}, 'এখানকার সব মান বানানো। আসল বাগান দেখতে ESP32-তে যুক্ত হোন।')
+: el('p', {}, w.online ? `ESP32 "${w.ssid}" Wi-Fi-তে আছে, ঠিকানা ${w.ip}।` : 'ESP32 এখন কোনো Wi-Fi-তে নেই। Bluetooth দিয়ে সব নিয়ন্ত্রণ চলবে।'),
+link.kind === 'ble' && w.online && el('p', {}, 'একই Wi-Fi-তে থাকলে browser-এ ', el('a', { href: `http://${w.ip}/`, target: '_blank', rel: 'noopener' }, `http://${w.ip}/`), ' খুললেও এই app পাবেন।'),
+el('div', { class: 'row grow' }, btn('Wi-Fi বদলান', () => wifiSheet()), btn(link.kind === 'wifi' ? 'বন্ধ করুন' : 'সংযোগ কাটুন', () => {
+closeSheet(); if (link.kind === 'wifi') return;
+gen++; link.close(); link = null; S = null; live = false; go('now');
+}, 'alt')));
+};
+const bars = r => el('svg:svg', { viewBox: '0 0 26 20', 'aria-hidden': 'true' }, [[-85, 'M3 18v-3'], [-75, 'M9.500 18v-7'], [-65, 'M16 18V7'], [-55, 'M22.500 18V2']].map(([t, d]) => el('svg:path', { d, class: r >= t ? 'on' : '' })));
+let wifiGen = 0;
+async function wifiSheet(first) {
+const g = ++wifiGen, list = el('ul', { class: 'nets' }), msg = el('p', { class: 'mut', role: 'status' }, 'আশপাশের Wi-Fi খোঁজা হচ্ছে…'), again = btn('আবার খুঁজুন', () => wifiSheet(first), 'alt', { hidden: true });
+openSheet(el('h2', {}, 'ESP32 কোন Wi-Fi-তে যুক্ত হবে?'), first && el('p', { class: 'mut' }, 'একবার যুক্ত হলে ESP32 মনে রাখবে। আপনার ফোন যেটায় আছে সেটাই বাছুন।'), msg, list,
+el('div', { class: 'row grow' }, again, btn('নাম লিখে দিন', () => wifiPass({ ssid: '', other: true }), 'alt'), btn(first ? 'পরে করব' : 'বন্ধ করুন', () => { closeSheet(); if (first && S && !S.pinSet) createPin(); }, 'alt')));
+const open = () => g === wifiGen && sheet.open && list.isConnected;
+for (let i = 0; i < 20; i++) {
+let r = null;
+try { r = await get('/api/scan'); } catch { /* scan চলার সময় ESP32 এক মুহূর্ত ব্যস্ত থাকে */ }
+if (!open()) return;
+if (r && !r.scanning) {
+const n = r.networks.sort((a, b) => b.rssi - a.rssi);
+msg.textContent = n.length ? '' : 'কোনো Wi-Fi পাওয়া যায়নি। ESP32 শুধু 2.4 GHz Wi-Fi ধরে।';
+again.hidden = false;
+fill(list, ...n.map(w => el('li', {}, el('button', { type: 'button', class: 'n', onclick: () => w.saved || w.open ? joinWifi(w.ssid, '') : wifiPass(w) }, bars(w.rssi), el('span', {}, w.ssid),
+el('small', {}, w.ssid === S?.wifi.ssid ? 'এখন যুক্ত' : w.saved ? 'মনে রাখা' : w.open ? 'খোলা' : 'password লাগবে')))));
+return;
+}
+await new Promise(r => setTimeout(r, 1200));
+}
+if (open()) { msg.textContent = 'খোঁজা শেষ হয়নি। আবার চেষ্টা করুন।'; again.hidden = false; }
+}
+async function wifiPass(w, error) {
+wifiGen++;
+const n = el('input', { id: 'ssid', maxlength: 32, required: true, autocomplete: 'off', value: w.ssid });
+const p = el('input', { id: 'pass', type: 'password', maxlength: 64, autocomplete: 'off' });
+const show = el('input', { type: 'checkbox', onchange: () => p.type = show.checked ? 'text' : 'password' });
+const v = await formSheet(w.other ? 'Wi-Fi-এর নাম ও password' : w.ssid, error || (w.other ? 'লুকানো নেটওয়ার্ক হলে নামটি হুবহু লিখুন।' : 'এই Wi-Fi-এর password লিখুন।'),
+[w.other && el('div', { class: 'f' }, el('label', { for: 'ssid' }, 'Wi-Fi-এর নাম'), n), el('div', { class: 'f' }, el('label', { for: 'pass' }, 'Password'), p), el('label', { class: 'chk' }, show, 'Password দেখান')], 'যুক্ত করুন',
+async () => { if (p.value && p.value.length < 8) throw new Error('Wi-Fi password অন্তত ৮ অক্ষরের হয়'); return { s: n.value, p: p.value }; });
+if (v) joinWifi(v.s, v.p);
+}
+async function joinWifi(ssid, pass) {
+wifiGen++;
+try { await post('/api/wifi', { ssid, pass }); } catch (e) { return toast(e.message); }
+openSheet(el('h2', {}, `"${ssid}"-এ যুক্ত হচ্ছে`), el('p', { class: 'mut', role: 'status' }, 'সাধারণত ১০ সেকেন্ডের মধ্যে হয়ে যায়।'));
+const t0 = Date.now();
+while (Date.now() - t0 < 50000) {
+await new Promise(r => setTimeout(r, 1200));
+let w; try { w = await get('/api/wifi'); } catch { continue; }
+if (w.join === 'failed') { closeSheet(); return wifiPass({ ssid, other: false }, w.joinError); }
+if (w.join === 'ok') {
+openSheet(el('h2', {}, 'Wi-Fi যুক্ত হয়েছে'), el('p', {}, `ESP32 এখন "${w.ssid}"-এ আছে এবং নেটওয়ার্কটি মনে রেখেছে।`),
+link.kind !== 'demo' && el('p', {}, 'ফোন একই Wi-Fi-তে থাকলে app খুলবে ', el('a', { href: `http://${w.ip}/`, target: '_blank', rel: 'noopener' }, `http://${w.ip}/`), ' ঠিকানায়।'),
+btn('বাগানে যান', () => { closeSheet(); if (S && !S.pinSet) createPin(); }));
+return;
+}
+}
+openSheet(el('h2', {}, 'ESP32-র উত্তর পাওয়া যায়নি'), el('p', {}, link.kind === 'wifi' ? `Wi-Fi বদলে গেলে এই পাতার সংযোগ কেটে যায়। ফোনটি "${ssid}"-এ যুক্ত করে http://smart-irrigation.local খুলুন।` : 'একটু পরে আবার চেষ্টা করুন।'), btn('ঠিক আছে', closeSheet));
+}
+const HEAD = {
+STARTING: () => ['চালু হচ্ছে', 'Sensor পড়া শুরু হচ্ছে।'],
+MONITORING: s => ['সব ঠিক আছে', `মাটি ${bn(s.th.dry)}%-এর নিচে নামলে নিজে থেকেই পানি দেবে।`],
+WATERING: s => ['পানি দেওয়া হচ্ছে', `মাটি ${bn(s.th.wet)}% হলে বন্ধ হবে।`],
+SOAKING: () => ['পানি মাটিতে ছড়াচ্ছে', 'একটু অপেক্ষা করে মাটি আবার মাপা হবে।'],
+RAIN_PAUSE: () => ['বৃষ্টির জন্য সেচ থেমে আছে', 'বৃষ্টি থামার কিছুক্ষণ পর আবার শুরু হবে।'],
+TANK_LOCK: s => s.tank.fault ? ['ট্যাংকের পানি মাপা যাচ্ছে না', 'নিরাপত্তার জন্য পাম্প বন্ধ রাখা হয়েছে।'] : ['ট্যাংকে পানি নেই', 'পাম্প যেন শুকনো না চলে তাই বন্ধ রাখা হয়েছে। ট্যাংকে পানি ভরলে নিজে থেকেই চালু হবে।'],
+FAULT_LOCK: s => ['সেচ বন্ধ আছে', s.blockText && s.block !== 'NONE' ? s.blockText : 'নিচের সতর্কতা দেখুন।'],
+MANUAL_IDLE: () => ['আপনার হাতে নিয়ন্ত্রণ', 'নিজে থেকে পানি দেবে না। কতক্ষণ চলবে ঠিক করে পাম্প চালান।'],
+MANUAL_RUN: () => ['পাম্প চলছে', 'সময় শেষ হলে নিজে বন্ধ হবে।'],
+};
+const ALERT = {
+TANK_EMPTY: ['ট্যাংক খালি', 'ট্যাংকে পানি ভরুন। ততক্ষণ পাম্প চলবে না।', 1], TANK_LOW: ['ট্যাংকে পানি কম', 'শিগগির পানি ভরুন।'], TANK_FULL: ['ট্যাংক ভরে গেছে', 'পানি ভরা বন্ধ করুন।'],
+TANK_FAULT: ['ট্যাংকের sensor কাজ করছে না', 'Ultrasonic sensor-এর তার দেখুন। ততক্ষণ পাম্প চলবে না।', 1], SOIL_FAULT: ['মাটির sensor কাজ করছে না', 'Sensor মাটিতে আছে কি না ও তার দেখুন।', 1],
+MAX_RUN: ['পানি দিয়েও মাটি ভিজছে না', 'পাইপ খুলে গেছে কি না, পাম্প ও sensor দেখুন। তারপর lock খুলুন।', 1], RAIN: null,
+RAIN_FAULT: ['বৃষ্টির sensor ঠিক মান দিচ্ছে না', 'Module-এর ছোট screw ঘুরিয়ে ঠিক করুন। ততক্ষণ বৃষ্টি উপেক্ষা করা হচ্ছে।'], DHT_FAULT: ['তাপমাত্রা পড়া যাচ্ছে না', 'DHT11-এর তার দেখুন। সেচে এর প্রভাব নেই।'],
+};
+const cmd = (b, action, args) => busy(b, async () => { const r = await post('/api/cmd', { action, ...args }); if (r.message) toast(r.message); S = await get('/api/state'); paint(); });
+function viewNow() {
+if (!link) return viewConnect();
+const h = el('h2', {}), sub = el('p', { class: 'mut' }), alerts = el('div', { class: 'sec' }), ctl = el('div', { class: 'sec' });
+const auto = el('button', { type: 'button', onclick: e => cmd(e.currentTarget, 'mode_auto') }, 'Auto'), man = el('button', { type: 'button', onclick: e => cmd(e.currentTarget, 'mode_manual') }, 'নিজে চালাব');
+const facts = ['পাম্প চলেছে', 'Auto সেচ', 'Controller'].map(t => [el('dt', {}, t), el('dd', {}, '–')]);
+const log = el('ol', { class: 'log' });
+let aKey = '', cKey = '', dur = +(store.get('dur') || 10), ring, left;
+fill(panel, el('div', { role: 'status' }, h, sub), alerts, el('div', { class: 'sec' }, el('div', { class: 'seg', role: 'group', 'aria-label': 'সেচের ধরন' }, auto, man), ctl),
+el('section', { class: 'sec' }, el('h3', {}, 'আজ'), el('dl', { class: 'facts' }, facts.map(f => el('div', {}, f)))),
+el('section', { class: 'sec' }, el('h3', {}, 'সাম্প্রতিক ঘটনা'), log),
+link.kind === 'demo' ? el('section', { class: 'sec' }, el('h3', {}, 'ডেমোর পরিস্থিতি বদলান'), el('div', { class: 'row grow' }, btn('বৃষ্টি', e => cmd(e.currentTarget, 'demo_rain'), 'alt'), btn('ট্যাংকের পানি', e => cmd(e.currentTarget, 'demo_tank'), 'alt'))) : '');
+lastEvent = -1;
+update = () => {
+const s = S; if (!s) return;
+const [a, b] = live ? (HEAD[s.state] || (() => [s.stateText, '']))(s) : ['ESP32-র সাড়া নেই', 'নিচের মানগুলো শেষবার পাওয়া। আবার যুক্ত হওয়ার চেষ্টা চলছে।'];
+if (h.textContent !== a) h.textContent = a;
+if (sub.textContent !== b) sub.textContent = b;
+const k = JSON.stringify(s.alerts);
+if (k !== aKey) {
+aKey = k;
+fill(alerts, ...s.alerts.filter(x => ALERT[x.id] && !(x.id === 'TANK_LOW' && s.alerts.some(y => y.id === 'TANK_EMPTY'))).map(x => el('div', { class: 'note' + (ALERT[x.id][2] ? ' bad' : '') }, el('b', {}, ALERT[x.id][0]), el('p', {}, ALERT[x.id][1]),
+x.id === 'MAX_RUN' && el('div', {}, btn('Lock খুলুন', e => cmd(e.currentTarget, 'reset_fault'), 'alt')))));
+alerts.hidden = !alerts.childElementCount;
+}
+auto.setAttribute('aria-pressed', s.mode === 'AUTO'); man.setAttribute('aria-pressed', s.mode !== 'AUTO');
+const locked = s.tank.locked || s.tank.fault || !s.tank.valid, max = s.th.manualMax, ck = [s.mode, s.pump, locked, max].join();
+if (ck !== cKey) {
+cKey = ck; ring = left = null;
+if (s.pump) {
+const C = 2 * Math.PI * 41;
+ring = el('svg:circle', { class: 'p', cx: 50, cy: 50, r: 41, 'stroke-dasharray': C }); ring.C = C; left = el('strong', {});
+fill(ctl, el('div', { class: 'run' }, el('svg:svg', { class: 'ring', viewBox: '0 0 100 100', 'aria-hidden': 'true' }, el('svg:circle', { cx: 50, cy: 50, r: 41 }), ring), left), btn('পাম্প বন্ধ করুন', e => cmd(e.currentTarget, 'pump_off'), 'stop'));
+} else if (s.mode === 'MANUAL') {
+dur = Math.min(Math.max(5, dur), max);
+const out = el('output', { for: 'dur' }, secs(dur));
+fill(ctl, el('div', { class: 'dur' }, el('label', { for: 'dur' }, 'কতক্ষণ চলবে'), out, el('input', { id: 'dur', type: 'range', min: 5, max, value: dur, style: 'grid-column:1/-1', oninput: e => { dur = +e.target.value; out.textContent = secs(dur); store.set('dur', dur); } })),
+btn('পাম্প চালু করুন', e => cmd(e.currentTarget, 'pump_on', { duration: dur }), '', { disabled: locked }), locked && el('p', { class: 'mut' }, 'ট্যাংকে পানি না থাকলে পাম্প চালানো যায় না।'));
+} else fill(ctl, el('p', { class: 'mut' }, 'মাটি শুকালে নিজে পানি দেয়, বৃষ্টি হলে থামে।'));
+}
+if (ring) {
+const m = s.mode === 'MANUAL', total = s.runS + s.manualLeftS || 1, f = m ? s.manualLeftS / total : Math.min(1, s.soil.pct / s.th.wet);
+ring.style.strokeDashoffset = ring.C * (1 - f);
+left.textContent = m ? `আর ${secs(s.manualLeftS)} বাকি` : `${secs(s.runS)} ধরে চলছে, মাটি ${bn(s.soil.pct)}%`;
+}
+facts[0][1].textContent = secs(s.pumpSecToday); facts[1][1].textContent = bn(s.cyclesToday) + ' বার';
+facts[2][1].textContent = live ? 'চালু' : 'সাড়া নেই';
+if (s.lastEvent !== lastEvent) {
+lastEvent = s.lastEvent;
+get('/api/events', { limit: 6 }).then(r => fill(log, ...eventRows(r.events))).catch(() => lastEvent = -1);
+}
+};
+}
+const eventRows = ev => ev.length ? ev.map(e => el('li', {}, el('time', {}, e.time ? clock(e.time) : `চালুর ${secs(e.upS)} পর`), el('span', {}, e.text))) : [el('li', { class: 'mut' }, 'এখনো কিছু ঘটেনি')];
+function viewConnect() {
+update = null;
+const ble = btn('Bluetooth দিয়ে যুক্ত হোন', e => busy(e.currentTarget, () => viaBluetooth(ble)));
+fill(panel, el('div', {}, el('h2', {}, 'আপনার বাগানের সঙ্গে যুক্ত হোন'), el('p', { class: 'mut' }, 'ESP32 চালু করে কাছে দাঁড়ান। তালিকায় SmartIrrigation নামটি বাছুন, তারপর Wi-Fi ঠিক করে নেবেন।')),
+ble, btn('ডেমো দেখুন', () => connect(new DemoLink()), 'alt'),
+sec(el('h3', {}, 'Wi-Fi দিয়ে খুলতে চাইলে'), el('p', {}, 'ফোন ও ESP32 একই Wi-Fi-তে থাকলে browser-এ ', el('a', { href: 'http://smart-irrigation.local/' }, 'smart-irrigation.local'), ' খুলুন।'),
+el('p', { class: 'mut' }, 'ESP32 এখনো কোনো Wi-Fi না চিনলে নিজের SmartIrrigation নামের hotspot চালু করে। তাতে যুক্ত হয়ে http://192.168.4.1 খুললেও হবে।')));
+}
+async function getEvents(max) {                // ESP32 একবারে অল্প কটা দেয় (RAM), তাই পাতায় পাতায়
+const all = [];
+for (let i = 0; i < 8 && all.length < max; i++) {
+const r = await get('/api/events', { limit: max - all.length, ...(all.length && { before: all.at(-1).seq }) });
+all.push(...r.events);
+if (!r.more || !r.events.length) break;
+}
+return { events: all };
+}
+async function viewHist() {
+update = null;
+if (!link) return needLink('ইতিহাস');
+const g = gen; fill(panel, el('h2', {}, 'ইতিহাস'), el('p', { class: 'mut', role: 'status' }, 'আনা হচ্ছে…'));
+try {
+const t = await get('/api/trend'), d = await get('/api/history'), e = await getEvents(40), s = S;
+if (view !== 'hist' || g !== gen) return;
+const now = Date.now() / 1000 - t.ageS, pts = a => a.map((v, i) => ({ t: now - (a.length - 1 - i) * t.stepS, v }));
+const empty = 'গ্রাফ ESP32 চালু হওয়ার পর থেকে জমে। প্রায় ১০ মিনিট পর দেখা যাবে।';
+fill(panel, el('h2', {}, 'ইতিহাস'),
+sec(lineChart({ title: 'মাটির আর্দ্রতা (%), শেষ ২৪ ঘণ্টা', color: '--soilC', points: pts(t.soil), refs: [{ v: s.th.dry, name: 'পানি শুরু' }, { v: s.th.wet, name: 'পানি বন্ধ' }], fmtX: clock, empty })),
+sec(lineChart({ title: 'ট্যাংকের পানি (%), শেষ ২৪ ঘণ্টা', color: '--tankC', points: pts(t.tank), refs: [{ v: s.th.empty, name: 'পাম্প lock' }], fmtX: clock, empty })),
+sec(dayBars(d.days, 'প্রতিদিন পাম্প চলেছে (সেকেন্ড)')),
+sec(el('h3', {}, 'সব ঘটনা'), el('ol', { class: 'log' }, eventRows(e.events))));
+} catch (x) { fill(panel, el('h2', {}, 'ইতিহাস'), el('p', {}, x.message), btn('আবার আনুন', viewHist)); }
+}
+const needLink = t => fill(panel, el('h2', {}, t), el('p', { class: 'mut' }, 'এটা দেখতে আগে ESP32-র সঙ্গে যুক্ত হোন।'), btn('যুক্ত হোন', () => go('now')));
+const GROUPS = [
+['কখন পানি দেবে', v => `${bn(v.soilDryTh)}% থেকে ${bn(v.soilWetTh)}%`, [['soilDryTh', 'মাটি এর নিচে নামলে পানি শুরু', '%'], ['soilWetTh', 'মাটি এতটা ভিজলে বন্ধ', '%'], ['maxRuntimeS', 'একবারে সর্বোচ্চ', 'সে.'], ['soakS', 'দুই দফার মাঝে অপেক্ষা', 'সে.'], ['maxCyclesDay', 'দিনে সর্বোচ্চ', 'বার'], ['maxRunStrikes', 'মাটি না ভিজলে কত দফা পরে lock', 'বার'], ['manualMaxS', 'হাতে চালালে সর্বোচ্চ', 'সে.'], ['rainClearS', 'বৃষ্টি থামার পর অপেক্ষা', 'সে.']]],
+['ট্যাংক', v => `${bn(v.tankEmptyPct)}%-এ পাম্প lock`, [['tankEmptyPct', 'এর নিচে পাম্প বন্ধ', '%'], ['tankUnlockPct', 'এত হলে আবার চলবে', '%'], ['tankLowPct', 'পানি কমের সতর্কতা', '%'], ['tankFullPct', 'ভরে যাওয়ার সতর্কতা', '%']]],
+['সতর্কতা', v => v.buzzerEnabled ? 'Buzzer চালু' : 'Buzzer বন্ধ', [['buzzerEnabled', 'Buzzer বাজবে'], ['notifyRain', 'বৃষ্টির খবর Telegram-এ পাঠাবে']]],
+];
+async function viewSet() {
+update = null;
+if (!link) return needLink('সেটিংস');
+fill(panel, el('h2', {}, 'সেটিংস'), el('p', { class: 'mut', role: 'status' }, 'আনা হচ্ছে…'));
+let c, w, n;
+try { c = await get('/api/config'); w = await get('/api/wifi'); n = await get('/api/net'); } catch (x) { fill(panel, el('h2', {}, 'সেটিংস'), el('p', {}, x.message), btn('আবার আনুন', viewSet)); return; }
+if (view !== 'set') return;
+const save = (b, args, msg = 'সংরক্ষিত') => busy(b, async () => { await post('/api/config', args); toast(msg); });
+const group = ([title, sum, fields]) => {
+const inputs = {}, s = el('span', {}, sum(c.values));
+const rows = fields.filter(([k]) => k in c.values).map(([k, label, unit]) => {
+const [lo, hi] = c.limits[k];
+if (hi === 1) { const i = inputs[k] = el('input', { type: 'checkbox', checked: !!c.values[k] }); return el('label', { class: 'chk' }, i, label); }
+const f = x => unit === 'সে.' ? secs(x) : bn(x) + (unit === '%' ? '%' : ' ' + unit), out = el('output', {}, f(c.values[k]));
+const i = inputs[k] = el('input', { id: k, type: 'range', min: lo, max: hi, step: hi > 600 ? 60 : 1, value: c.values[k], oninput: () => out.textContent = f(i.value) });
+return el('div', { class: 'f' }, el('div', { class: 'v' }, el('label', { for: k }, label), out), i);
+});
+return el('details', { class: 'g' }, el('summary', {}, title, s), el('div', {}, rows, btn('সংরক্ষণ করুন', e => {
+const a = {}; for (const k in inputs) a[k] = inputs[k].type === 'checkbox' ? +inputs[k].checked : +inputs[k].value;
+const bad = check({ ...c.values, ...a }); if (bad) return toast(bad);
+save(e.currentTarget, a).then(() => { Object.assign(c.values, a); s.textContent = sum(c.values); });
+})));
+};
+const cal = (label, now, saved, unit, key, hint) => {
+const t = el('small', {}, `সংরক্ষিত: ${bn(saved())} ${unit}`);
+return el('div', { class: 'cal' }, el('div', { class: 'f' }, el('span', { class: 'lb' }, label), el('small', {}, hint), t), btn('এখন মাপুন', async e => {
+const b = e.currentTarget, v = now(); if (v == null) return toast('Sensor-এর মান পাওয়া যাচ্ছে না');
+const bad = check({ ...c.values, [key]: v }); if (bad) return toast(bad);
+await save(b, { [key]: v }, `${label}: ${bn(v)} ${unit} সংরক্ষিত`); c.values[key] = v; t.textContent = `সংরক্ষিত: ${bn(v)} ${unit}`;
+}, 'alt'));
+};
+const field = (id, label, attrs = {}, hint) => { const i = el('input', { id, autocomplete: 'off', ...attrs }); return [i, el('div', { class: 'f' }, el('label', { for: id }, label), i, hint && el('small', {}, hint))]; };
+const [mh, mhF] = field('mqHost', 'Broker-এর ঠিকানা', { value: n.mqHost, maxlength: 63 }), [mp, mpF] = field('mqPort', 'Port', { value: n.mqPort || 1883, inputmode: 'numeric' }), [mu, muF] = field('mqUser', 'Username', { value: n.mqUser, maxlength: 32 }), [mw, mwF] = field('mqPass', 'Password', { type: 'password', maxlength: 64 }, n.mqPassSet ? 'খালি রাখলে আগেরটাই থাকবে।' : '');
+const [tt, ttF] = field('tg', 'Bot token', { type: 'password', maxlength: 90 }, 'BotFather থেকে পাওয়া token। সংরক্ষণের পর bot-এ /start লিখুন।');
+const netSave = (b, args) => busy(b, async () => toast((await post('/api/net', args)).message));
+const saved = el('ul', { class: 'nets' });
+const paintSaved = l => fill(saved, ...l.map(x => el('li', { class: 'cal' }, el('span', {}, x), btn('ভুলে যান', e => { const b = e.currentTarget; if (x === w.ssid && link.kind === 'wifi' && !confirm(`"${x}" ভুলে গেলে এই সংযোগ কেটে যাবে। এগোবেন?`)) return; busy(b, async () => paintSaved((await post('/api/wifi/forget', { ssid: x })).saved)); }, 'alt'))));
+paintSaved(w.saved);
+const g = (t, s, ...k) => el('details', { class: 'g' }, el('summary', {}, t, el('span', {}, s)), el('div', {}, ...k));
+fill(panel, el('h2', {}, 'সেটিংস'), el('div', {},
+g('Wi-Fi', w.online ? w.ssid : 'যুক্ত নেই', btn('Wi-Fi বাছুন', () => wifiSheet()), w.saved.length ? el('h3', {}, 'মনে রাখা নেটওয়ার্ক') : '', saved),
+...GROUPS.map(group),
+g('Sensor মাপজোক', 'Calibration', cal('শুকনো মাটি', () => S?.soil.mv, () => c.values.soilDryMv, 'mV', 'soilDryMv', 'Sensor শুকনো মাটিতে রেখে ৩০ সেকেন্ড পর চাপুন।'), cal('ভেজা মাটি', () => S?.soil.mv, () => c.values.soilWetMv, 'mV', 'soilWetMv', 'মাটি ভালো করে ভিজিয়ে চাপুন।'),
+cal('খালি ট্যাংক', () => S?.tank.valid ? Math.round(S.tank.cm * 10) : null, () => c.values.dEmptyMm, 'mm', 'dEmptyMm', 'ট্যাংক খালি করে চাপুন।'), cal('ভরা ট্যাংক', () => S?.tank.valid ? Math.round(S.tank.cm * 10) : null, () => c.values.dFullMm, 'mm', 'dFullMm', 'ট্যাংক ভরে চাপুন।')),
+g('PIN', n.pinSet ? 'সেট করা আছে' : 'নেই', btn('PIN বদলান', async () => { if (n.pinSet) { try { await post('/api/auth'); } catch (e) { return toast(e.message); } } if (await createPin()) toast('নতুন PIN সংরক্ষিত'); }), btn('এই ফোন থেকে PIN মুছুন', () => { savePin('', false); toast('এই ফোন থেকে PIN মোছা হয়েছে'); }, 'alt')),
+g('Telegram', n.tgLinked ? 'যুক্ত' : n.tgSet ? '/start বাকি' : 'বন্ধ', ttF, el('p', { class: 'mut' }, 'Telegram চালু থাকলে Bluetooth শুধু ESP32 চালুর পর প্রথম ৫ মিনিট পাওয়া যায় (memory সীমিত)। পরে লাগলে ESP32-র EN বোতাম চাপুন।'), el('div', { class: 'row grow' }, btn('সংরক্ষণ করুন', e => tt.value ? netSave(e.currentTarget, { tgToken: tt.value }) : toast('Token লিখুন')), n.tgSet && btn('পরীক্ষার বার্তা', e => cmd(e.currentTarget, 'telegram_test'), 'alt'))),
+g('MQTT', !n.mqHost ? 'বন্ধ' : n.mqConnected ? 'যুক্ত' : 'যুক্ত নয়', mhF, mpF, muF, mwF, el('p', { class: 'mut' }, `Topic: ${n.mqTopic}`), btn('সংরক্ষণ করুন', e => netSave(e.currentTarget, { mqHost: mh.value, mqPort: mp.value, mqUser: mu.value, mqPass: mw.value }))),
+g('Controller', S?.fw || '', el('p', { class: 'mut' }, `${secs(S?.upS || 0)} ধরে চালু, LCD ${S?.lcd ? 'সাড়া দিচ্ছে' : 'পাওয়া যাচ্ছে না'}, ফাঁকা memory ${bn(Math.round((S?.heap || 0) / 1024))} KB`),
+btn('ESP32 restart করুন', e => cmd(e.currentTarget, 'reboot'), 'alt'), btn('সব মুছে নতুন করে শুরু', e => { const b = e.currentTarget; if (confirm('Wi-Fi, PIN, calibration ও ইতিহাস সব মুছে যাবে। ফেরানো যাবে না। এগোবেন?')) cmd(b, 'factory_reset'); }, 'alt'))));
+}
+function check(v) {
+if (v.soilWetTh < v.soilDryTh + 5) return 'বন্ধের মান শুরুর মানের চেয়ে অন্তত ৫ বেশি হতে হবে';
+if (v.tankUnlockPct < v.tankEmptyPct + 3) return 'আবার চলার মান lock-এর মানের চেয়ে অন্তত ৩ বেশি হতে হবে';
+if (v.tankLowPct < v.tankEmptyPct + 5) return 'পানি কমের মান lock-এর মানের চেয়ে অন্তত ৫ বেশি হতে হবে';
+if (v.tankFullPct < v.tankLowPct + 20) return 'ভরার মান পানি কমের মানের চেয়ে অন্তত ২০ বেশি হতে হবে';
+if (v.soilDryMv < v.soilWetMv + 300) return 'শুকনো ও ভেজা মাটির মান খুব কাছাকাছি। Sensor আসলেই শুকনো বা ভেজা মাটিতে আছে কি না দেখুন।';
+if (v.dEmptyMm < v.dFullMm + 30) return 'খালি ও ভরা ট্যাংকের মান খুব কাছাকাছি। আবার মাপুন।';
+}
+function paint() { paintLink(); scene.update(S || IDLE, S ? live : true); update?.(); }
+function draw() { ({ now: viewNow, hist: viewHist, set: viewSet })[view](); paint(); }
+function go(v) {
+view = v; main.dataset.view = v;
+for (const b of $('#nav').children) b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+panel.scrollTop = 0; scrollTo(0, 0); draw();
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
+draw();
+if ('serviceWorker' in navigator && globalThis.PWA) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (location.hash === '#demo') connect(new DemoLink());
+else if (!globalThis.PWA) connect(new WifiLink(), { quiet: true });      // ESP32 থেকে খোলা হলে সরাসরি যুক্ত</script>
+</body>
+</html>

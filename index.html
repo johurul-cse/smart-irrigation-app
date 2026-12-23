@@ -173,7 +173,7 @@ function timeout(p, ms, msg) {
 let t;
 return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new LinkError(msg)), ms); })]).finally(() => clearTimeout(t));
 }
-const CFG = { soilDryTh: [35, 10, 80], soilWetTh: [55, 15, 95], tankEmptyPct: [10, 5, 30], tankUnlockPct: [15, 8, 40], tankLowPct: [20, 10, 50], tankFullPct: [95, 80, 100], maxRuntimeS: [20, 5, 300], manualMaxS: [30, 5, 300], soakS: [300, 60, 1800], rainClearS: [900, 60, 3600], maxCyclesDay: [10, 1, 50], maxRunStrikes: [3, 1, 10], buzzerEnabled: [1, 0, 1], notifyRain: [1, 0, 1], soilDryMv: [2800, 500, 3300], soilWetMv: [1300, 100, 3000], rainThMv: [2200, 200, 3200], dEmptyMm: [120, 40, 400], dFullMm: [40, 20, 300] };
+const CFG = { soilDryTh: [35, 10, 80], soilWetTh: [55, 15, 95], tankEmptyPct: [15, 5, 30], tankUnlockPct: [20, 8, 40], tankLowPct: [20, 10, 50], tankFullPct: [95, 80, 100], maxRuntimeS: [20, 5, 300], manualMaxS: [30, 5, 300], soakS: [300, 60, 1800], rainClearS: [900, 60, 3600], maxCyclesDay: [10, 1, 50], maxRunStrikes: [3, 1, 10], buzzerEnabled: [1, 0, 1], notifyRain: [1, 0, 1], soilDryMv: [2800, 500, 3300], soilWetMv: [1300, 100, 3000], rainThMv: [2200, 200, 3200], dEmptyMm: [120, 40, 400], dFullMm: [40, 20, 300] };
 class DemoLink {
 kind = 'demo';
 s = { soil: 44, tank: 72, rain: false, pump: false, mode: 'AUTO', since: 0, left: 0, cycles: 3, pumpS: 41, t: 27.4, h: 64 };
@@ -188,6 +188,7 @@ const s = this.s, now = Date.now(), dt = Math.min(5, (now - this.last) / 1000); 
 if (s.pump) {
 s.soil = Math.min(100, s.soil + dt * 1.6); s.tank = Math.max(0, s.tank - dt * 1.1); s.pumpS += dt;
 if (s.tank <= this.cfg.tankEmptyPct) this.stop('ট্যাংক খালি');
+else if (s.mode === 'AUTO' && s.rain) this.stop('বৃষ্টি');
 else if (s.mode === 'AUTO' ? s.soil >= this.cfg.soilWetTh : now > s.left) this.stop(s.mode === 'AUTO' ? 'মাটি যথেষ্ট ভিজেছে' : 'সময় শেষ');
 } else {
 s.soil = Math.max(5, Math.min(100, s.soil + dt * (s.rain ? .5 : -.35)));
@@ -222,7 +223,7 @@ if (p === '/api/cmd') {
 const act = a.action; let msg = 'ঠিক আছে';
 if (act === 'pump_on') {
 if (s.mode !== 'MANUAL') return ok({ ok: false, message: 'আগে Manual mode চালু করুন' }, 409);
-if (s.tank <= this.cfg.tankEmptyPct) return ok({ ok: false, message: 'ট্যাংক খালি — পাম্প চালানো যাবে না' }, 409);
+if (s.tank <= this.cfg.tankEmptyPct) return ok({ ok: false, message: 'পাম্প চালু করা যায়নি — ট্যাংকে পানি নেই, পানি তুলুন' }, 409);
 const d = Math.min(+a.duration || 30, this.cfg.manualMaxS); s.pump = true; s.since = Date.now(); s.left = s.since + d * 1000; this.ev('পাম্প চালু হলো (Manual)', 1); msg = 'পাম্প চালু';
 } else if (act === 'pump_off') this.stop('আপনি বন্ধ করেছেন');
 else if (act === 'mode_auto' || act === 'mode_manual') { this.stop('mode বদল'); s.mode = act === 'mode_auto' ? 'AUTO' : 'MANUAL'; }
@@ -389,7 +390,7 @@ el('table', {}, el('thead', {}, el('tr', {}, head.map(h => el('th', {}, h)))), e
 const $ = s => document.querySelector(s);
 const main = $('main'), panel = $('#panel'), sheet = $('#sheet'), scene = createScene($('#scene'));
 let link = null, S = null, pin = store.get('pin') || '', view = 'now', fails = 0, live = false, gen = 0, update = null, lastEvent = -1;
-const IDLE = { idle: true, mode: 'AUTO', state: '', pump: false, soil: { pct: 46, valid: true }, tank: { pct: 60, valid: true }, rain: {}, dht: { valid: false }, th: { dry: 35, wet: 55, empty: 10, low: 20, full: 95, manualMax: 30 } };
+const IDLE = { idle: true, mode: 'AUTO', state: '', pump: false, soil: { pct: 46, valid: true }, tank: { pct: 60, valid: true }, rain: {}, dht: { valid: false }, th: { dry: 35, wet: 55, empty: 15, low: 20, full: 95, manualMax: 30 } };
 const fill = (n, ...k) => n.replaceChildren(...k.flat().filter(x => x != null && x !== false));
 let toastT;
 function toast(msg) { $('#toast').textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').textContent = '', 4500); }
@@ -457,7 +458,7 @@ return true;
 async function connect(l, { quiet } = {}) {
 const g = ++gen;
 link?.close();
-link = null; S = null; live = false; fails = 0;
+link = null; S = null; live = false; fails = 0; tankOut = false;
 try { await l.open(); } catch (e) { if (!quiet) toast(e.message); paintLink(); return false; }
 if (g !== gen) { l.close(); return false; }
 link = l;
@@ -466,12 +467,28 @@ draw();
 entry();
 return true;
 }
+let tankOut = false;
+function watchTank() {
+const out = S.alerts.some(a => a.id === 'TANK_EMPTY');
+if (out && !tankOut) notify('ট্যাংকে পানি নেই', 'মোটর বন্ধ আছে। পানি তোলার ব্যবস্থা করুন।');
+tankOut = out;
+}
+async function notify(title, body) {
+toast(`${title}। ${body}`); navigator.vibrate?.([200, 100, 200]);
+if (link.kind === 'demo' || globalThis.Notification?.permission !== 'granted') return;
+const o = { body, tag: 'tank', icon: 'icon.svg', lang: 'bn' };
+try { const r = await navigator.serviceWorker?.getRegistration(); r ? await r.showNotification(title, o) : new Notification(title, o); } catch { /* ফোন অনুমতি না দিলে app-এর ভেতরের বার্তাই থাকে */ }
+}
+const noteBtn = () => isSecureContext && globalThis.Notification?.permission === 'default' && link?.kind !== 'demo' && el('div', {}, btn('ফোনে notification চালু করুন', async e => {
+const b = e.currentTarget, ok = await Notification.requestPermission() === 'granted';
+toast(ok ? 'Notification চালু হয়েছে' : 'Browser অনুমতি দেয়নি'); if (ok) b.parentElement.remove();
+}, 'alt'));
 async function poll(g) {
 if (g !== gen) return;
 try {
 const r = await get('/api/state');
 if (g !== gen) return;
-S = r; fails = 0; live = true;
+S = r; fails = 0; live = true; watchTank();
 } catch {
 if (g !== gen) return;
 if (++fails >= 2) live = false;
@@ -580,14 +597,14 @@ MONITORING: s => ['সব ঠিক আছে', `মাটি ${bn(s.th.dry)}%-�
 WATERING: s => ['পানি দেওয়া হচ্ছে', `মাটি ${bn(s.th.wet)}% হলে বন্ধ হবে।`],
 SOAKING: () => ['পানি মাটিতে ছড়াচ্ছে', 'একটু অপেক্ষা করে মাটি আবার মাপা হবে।'],
 RAIN_PAUSE: () => ['বৃষ্টির জন্য সেচ থেমে আছে', 'বৃষ্টি থামার কিছুক্ষণ পর আবার শুরু হবে।'],
-TANK_LOCK: s => s.tank.fault ? ['ট্যাংকের পানি মাপা যাচ্ছে না', 'নিরাপত্তার জন্য পাম্প বন্ধ রাখা হয়েছে।'] : ['ট্যাংকে পানি নেই', 'পাম্প যেন শুকনো না চলে তাই বন্ধ রাখা হয়েছে। ট্যাংকে পানি ভরলে নিজে থেকেই চালু হবে।'],
+TANK_LOCK: s => s.tank.fault ? ['ট্যাংকের পানি মাপা যাচ্ছে না', 'তাই Auto থেমে আছে।'] : ['ট্যাংকে পানি নেই', 'মোটর বন্ধ আছে। পানি ভরলে Auto নিজে থেকেই আবার চলবে।'],
 FAULT_LOCK: s => ['সেচ বন্ধ আছে', s.blockText && s.block !== 'NONE' ? s.blockText : 'নিচের সতর্কতা দেখুন।'],
 MANUAL_IDLE: s => ['পাম্প বন্ধ আছে', 'আপনি না চালালে পানি দেবে না।' + (s.wifi.online ? '' : ' তবে Wi-Fi ছাড়া ১০ মিনিট কাটলে গাছ বাঁচাতে Auto নিজে চালু হয়।')],
 MANUAL_RUN: () => ['পাম্প চলছে', 'সময় শেষ হলে নিজে বন্ধ হবে।'],
 };
 const ALERT = {
-TANK_EMPTY: ['ট্যাংক খালি', 'ট্যাংকে পানি ভরুন। ততক্ষণ পাম্প চলবে না।', 1], TANK_LOW: ['ট্যাংকে পানি কম', 'শিগগির পানি ভরুন।'], TANK_FULL: ['ট্যাংক ভরে গেছে', 'পানি ভরা বন্ধ করুন।'],
-TANK_FAULT: ['ট্যাংকের sensor কাজ করছে না', 'Ultrasonic sensor-এর তার দেখুন। ততক্ষণ পাম্প চলবে না।', 1], SOIL_FAULT: ['মাটির sensor কাজ করছে না', 'Sensor মাটিতে আছে কি না ও তার দেখুন।', 1],
+TANK_EMPTY: ['ট্যাংকে পানি নেই', 'মোটর বন্ধ আছে। পানি তোলার ব্যবস্থা করুন।', 1], TANK_LOW: ['ট্যাংকে পানি কম', 'শিগগির পানি ভরুন।'], TANK_FULL: ['ট্যাংক ভরে গেছে', 'পানি ভরা বন্ধ করুন।'],
+TANK_FAULT: ['ট্যাংকের sensor কাজ করছে না', 'Ultrasonic sensor-এর তার দেখুন। ততক্ষণ Auto পানি দেবে না।', 1], SOIL_FAULT: ['মাটির sensor কাজ করছে না', 'Sensor মাটিতে আছে কি না ও তার দেখুন।', 1],
 MAX_RUN: ['পানি দিয়েও মাটি ভিজছে না', 'পাইপ খুলে গেছে কি না, পাম্প ও sensor দেখুন। তারপর lock খুলুন।', 1], RAIN: null,
 RAIN_FAULT: ['বৃষ্টির sensor ঠিক মান দিচ্ছে না', 'Module-এর ছোট screw ঘুরিয়ে ঠিক করুন। ততক্ষণ বৃষ্টি উপেক্ষা করা হচ্ছে।'], DHT_FAULT: ['তাপমাত্রা পড়া যাচ্ছে না', 'DHT11-এর তার দেখুন। সেচে এর প্রভাব নেই।'],
 };
@@ -619,11 +636,11 @@ const k = JSON.stringify(s.alerts);
 if (k !== aKey) {
 aKey = k;
 fill(alerts, ...s.alerts.filter(x => ALERT[x.id] && !(x.id === 'TANK_LOW' && s.alerts.some(y => y.id === 'TANK_EMPTY'))).map(x => el('div', { class: 'note' + (ALERT[x.id][2] ? ' bad' : '') }, el('b', {}, ALERT[x.id][0]), el('p', {}, ALERT[x.id][1]),
-x.id === 'MAX_RUN' && el('div', {}, btn('Lock খুলুন', e => cmd(e.currentTarget, 'reset_fault'), 'alt')))));
+x.id === 'TANK_EMPTY' && noteBtn(), x.id === 'MAX_RUN' && el('div', {}, btn('Lock খুলুন', e => cmd(e.currentTarget, 'reset_fault'), 'alt')))));
 alerts.hidden = !alerts.childElementCount;
 }
 auto.setAttribute('aria-pressed', s.mode === 'AUTO'); man.setAttribute('aria-pressed', s.mode !== 'AUTO');
-const locked = s.tank.locked || s.tank.fault || !s.tank.valid, max = s.th.manualMax, ck = [s.mode, s.pump, locked, max].join();
+const locked = s.tank.locked || s.tank.fault || !s.tank.valid, max = s.th.manualMax, ck = [s.mode, s.pump, locked, s.tank.fault, max].join();
 if (ck !== cKey) {
 cKey = ck; ring = left = null;
 const off = c => btn('পাম্প বন্ধ করুন', e => pumpOff(e.currentTarget), c);
@@ -635,7 +652,7 @@ fill(ctl, el('div', { class: 'run' }, el('svg:svg', { class: 'ring', viewBox: '0
 dur = Math.min(Math.max(5, dur), max);
 const out = el('output', { for: 'dur' }, secs(dur));
 fill(ctl, el('div', { class: 'dur' }, el('label', { for: 'dur' }, 'কতক্ষণ চলবে'), out, el('input', { id: 'dur', type: 'range', min: 5, max, value: dur, style: 'grid-column:1/-1', oninput: e => { dur = +e.target.value; out.textContent = secs(dur); store.set('dur', dur); } })),
-el('div', { class: 'row grow' }, btn('পাম্প চালু করুন', e => cmd(e.currentTarget, 'pump_on', { duration: dur }), '', { disabled: locked }), off('stop idle')), locked && el('p', { class: 'mut' }, 'ট্যাংকে পানি না থাকলে পাম্প চালানো যায় না।'));
+el('div', { class: 'row grow' }, btn('পাম্প চালু করুন', e => cmd(e.currentTarget, 'pump_on', { duration: dur })), off('stop idle')), locked && el('p', { class: 'mut' }, s.tank.locked && !s.tank.fault ? 'ট্যাংকে পানি ভরলে আবার চালানো যাবে।' : 'ট্যাংকের পানি মাপা যাচ্ছে না। পাম্প চলবে, তবে শুকনো চললে নষ্ট হতে পারে।'));
 } else fill(ctl, el('p', { class: 'mut' }, 'মাটি শুকালে নিজে পানি দেয়, বৃষ্টি হলে থামে।'), off('stop idle'));
 if (s.mode === 'AUTO') ctl.append(el('p', { class: 'mut' }, 'পাম্প বন্ধ করলে Auto-ও থামবে। আবার শুরু করতে Auto চাপুন।'));
 }
@@ -681,7 +698,7 @@ const now = Date.now() / 1000 - t.ageS, pts = a => a.map((v, i) => ({ t: now - (
 const empty = 'গ্রাফ ESP32 চালু হওয়ার পর থেকে জমে। প্রায় ১০ মিনিট পর দেখা যাবে।';
 fill(panel, el('h2', {}, 'ইতিহাস'),
 sec(lineChart({ title: 'মাটির আর্দ্রতা (%), শেষ ২৪ ঘণ্টা', color: '--soilC', points: pts(t.soil), refs: [{ v: s.th.dry, name: 'পানি শুরু' }, { v: s.th.wet, name: 'পানি বন্ধ' }], fmtX: clock, empty })),
-sec(lineChart({ title: 'ট্যাংকের পানি (%), শেষ ২৪ ঘণ্টা', color: '--tankC', points: pts(t.tank), refs: [{ v: s.th.empty, name: 'পাম্প lock' }], fmtX: clock, empty })),
+sec(lineChart({ title: 'ট্যাংকের পানি (%), শেষ ২৪ ঘণ্টা', color: '--tankC', points: pts(t.tank), refs: [{ v: s.th.empty, name: 'খালি' }], fmtX: clock, empty })),
 sec(dayBars(d.days, 'প্রতিদিন পাম্প চলেছে (সেকেন্ড)')),
 sec(el('h3', {}, 'সব ঘটনা'), el('ol', { class: 'log' }, eventRows(e.events))));
 } catch (x) { fill(panel, el('h2', {}, 'ইতিহাস'), el('p', {}, x.message), btn('আবার আনুন', viewHist)); }
@@ -689,7 +706,7 @@ sec(el('h3', {}, 'সব ঘটনা'), el('ol', { class: 'log' }, eventRows(e.
 const needLink = t => fill(panel, el('h2', {}, t), el('p', { class: 'mut' }, 'এটা দেখতে আগে ESP32-র সঙ্গে যুক্ত হোন।'), btn('যুক্ত হোন', () => go('now')));
 const GROUPS = [
 ['কখন পানি দেবে', v => `${bn(v.soilDryTh)}% থেকে ${bn(v.soilWetTh)}%`, [['soilDryTh', 'মাটি এর নিচে নামলে পানি শুরু', '%'], ['soilWetTh', 'মাটি এতটা ভিজলে বন্ধ', '%'], ['maxRuntimeS', 'একবারে সর্বোচ্চ', 'সে.'], ['soakS', 'দুই দফার মাঝে অপেক্ষা', 'সে.'], ['maxCyclesDay', 'দিনে সর্বোচ্চ', 'বার'], ['maxRunStrikes', 'মাটি না ভিজলে কত দফা পরে lock', 'বার'], ['manualMaxS', 'হাতে চালালে সর্বোচ্চ', 'সে.'], ['rainClearS', 'বৃষ্টি থামার পর অপেক্ষা', 'সে.']]],
-['ট্যাংক', v => `${bn(v.tankEmptyPct)}%-এ পাম্প lock`, [['tankEmptyPct', 'এর নিচে পাম্প বন্ধ', '%'], ['tankUnlockPct', 'এত হলে আবার চলবে', '%'], ['tankLowPct', 'পানি কমের সতর্কতা', '%'], ['tankFullPct', 'ভরে যাওয়ার সতর্কতা', '%']]],
+['ট্যাংক', v => `${bn(v.tankEmptyPct)}%-এ মোটর বন্ধ`, [['tankEmptyPct', 'এত হলে মোটর বন্ধ', '%'], ['tankUnlockPct', 'এত হলে আবার চলবে', '%'], ['tankLowPct', 'পানি কমের সতর্কতা', '%'], ['tankFullPct', 'ভরে যাওয়ার সতর্কতা', '%']]],
 ['সতর্কতা', v => v.buzzerEnabled ? 'Buzzer চালু' : 'Buzzer বন্ধ', [['buzzerEnabled', 'Buzzer বাজবে'], ['notifyRain', 'বৃষ্টির খবর Telegram-এ পাঠাবে']]],
 ];
 async function viewSet() {
@@ -734,6 +751,8 @@ const g = (t, s, ...k) => el('details', { class: 'g' }, el('summary', {}, t, el(
 fill(panel, el('h2', {}, 'সেটিংস'), el('div', {},
 g('Wi-Fi', w.online ? w.ssid : 'যুক্ত নেই', btn('Wi-Fi বাছুন', () => wifiSheet()), w.saved.length ? el('h3', {}, 'মনে রাখা নেটওয়ার্ক') : '', saved),
 ...GROUPS.map(group),
+g('Notification', !isSecureContext || !globalThis.Notification ? 'এখানে চলে না' : { granted: 'চালু', denied: 'বন্ধ' }[Notification.permission] || 'বন্ধ',
+el('p', { class: 'mut' }, 'ট্যাংকে পানি শেষ হলে ফোনে জানাবে। App খোলা ও ESP32-র সঙ্গে যুক্ত থাকলে কাজ করে।'), noteBtn()),
 g('Sensor মাপজোক', 'Calibration', cal('শুকনো মাটি', () => S?.soil.mv, () => c.values.soilDryMv, 'mV', 'soilDryMv', 'Sensor শুকনো মাটিতে রেখে ৩০ সেকেন্ড পর চাপুন।'), cal('ভেজা মাটি', () => S?.soil.mv, () => c.values.soilWetMv, 'mV', 'soilWetMv', 'মাটি ভালো করে ভিজিয়ে চাপুন।'),
 cal('খালি ট্যাংক', () => S?.tank.valid ? Math.round(S.tank.cm * 10) : null, () => c.values.dEmptyMm, 'mm', 'dEmptyMm', 'ট্যাংক খালি করে চাপুন।'), cal('ভরা ট্যাংক', () => S?.tank.valid ? Math.round(S.tank.cm * 10) : null, () => c.values.dFullMm, 'mm', 'dFullMm', 'ট্যাংক ভরে চাপুন।')),
 g('PIN', n.pinSet ? 'সেট করা আছে' : 'নেই', btn('PIN বদলান', async () => { if (n.pinSet) { try { await post('/api/auth'); } catch (e) { return toast(e.message); } } if (await createPin()) toast('নতুন PIN সংরক্ষিত'); }), btn('এই ফোন থেকে PIN মুছুন', () => { savePin('', false); toast('এই ফোন থেকে PIN মোছা হয়েছে'); }, 'alt')),
@@ -744,8 +763,8 @@ btn('ESP32 restart করুন', e => cmd(e.currentTarget, 'reboot'), 'alt'), b
 }
 function check(v) {
 if (v.soilWetTh < v.soilDryTh + 5) return 'বন্ধের মান শুরুর মানের চেয়ে অন্তত ৫ বেশি হতে হবে';
-if (v.tankUnlockPct < v.tankEmptyPct + 3) return 'আবার চলার মান lock-এর মানের চেয়ে অন্তত ৩ বেশি হতে হবে';
-if (v.tankLowPct < v.tankEmptyPct + 5) return 'পানি কমের মান lock-এর মানের চেয়ে অন্তত ৫ বেশি হতে হবে';
+if (v.tankUnlockPct < v.tankEmptyPct + 3) return 'আবার চলার মান থামার মানের চেয়ে অন্তত ৩ বেশি হতে হবে';
+if (v.tankLowPct < v.tankEmptyPct + 5) return 'পানি কমের মান থামার মানের চেয়ে অন্তত ৫ বেশি হতে হবে';
 if (v.tankFullPct < v.tankLowPct + 20) return 'ভরার মান পানি কমের মানের চেয়ে অন্তত ২০ বেশি হতে হবে';
 if (v.soilDryMv < v.soilWetMv + 300) return 'শুকনো ও ভেজা মাটির মান খুব কাছাকাছি। Sensor আসলেই শুকনো বা ভেজা মাটিতে আছে কি না দেখুন।';
 if (v.dEmptyMm < v.dFullMm + 30) return 'খালি ও ভরা ট্যাংকের মান খুব কাছাকাছি। আবার মাপুন।';

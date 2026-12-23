@@ -173,7 +173,7 @@ function timeout(p, ms, msg) {
 let t;
 return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new LinkError(msg)), ms); })]).finally(() => clearTimeout(t));
 }
-const CFG = { soilDryTh: [35, 10, 80], soilWetTh: [55, 15, 95], tankEmptyPct: [15, 5, 30], tankUnlockPct: [20, 8, 40], tankLowPct: [20, 10, 50], tankFullPct: [95, 80, 100], maxRuntimeS: [20, 5, 300], manualMaxS: [30, 5, 300], soakS: [300, 60, 1800], rainClearS: [900, 60, 3600], maxCyclesDay: [10, 1, 50], maxRunStrikes: [3, 1, 10], buzzerEnabled: [1, 0, 1], notifyRain: [1, 0, 1], soilDryMv: [2800, 500, 3300], soilWetMv: [1300, 100, 3000], rainThMv: [2200, 200, 3200], dEmptyMm: [120, 40, 400], dFullMm: [40, 20, 300] };
+const CFG = { soilDryTh: [35, 10, 80], soilWetTh: [55, 15, 95], tankEmptyPct: [15, 5, 30], tankUnlockPct: [20, 8, 40], tankLowPct: [20, 10, 50], tankFullPct: [95, 80, 100], maxRuntimeS: [20, 5, 300], manualMaxS: [30, 5, 300], soakS: [300, 60, 1800], rainClearS: [900, 60, 3600], maxCyclesDay: [10, 1, 50], maxRunStrikes: [3, 1, 10], buzzerEnabled: [1, 0, 1], notifyRain: [1, 0, 1], soilDryMv: [2800, 500, 3300], soilWetMv: [1300, 100, 3000], rainThMv: [2700, 200, 3200], dEmptyMm: [120, 40, 400], dFullMm: [40, 20, 300] };
 class DemoLink {
 kind = 'demo';
 s = { soil: 44, tank: 72, rain: false, pump: false, mode: 'AUTO', since: 0, left: 0, cycles: 3, pumpS: 41, t: 27.4, h: 64 };
@@ -606,7 +606,7 @@ const ALERT = {
 TANK_EMPTY: ['ট্যাংকে পানি নেই', 'মোটর বন্ধ আছে। পানি তোলার ব্যবস্থা করুন।', 1], TANK_LOW: ['ট্যাংকে পানি কম', 'শিগগির পানি ভরুন।'], TANK_FULL: ['ট্যাংক ভরে গেছে', 'পানি ভরা বন্ধ করুন।'],
 TANK_FAULT: ['ট্যাংকের sensor কাজ করছে না', 'Ultrasonic sensor-এর তার দেখুন। ততক্ষণ Auto পানি দেবে না।', 1], SOIL_FAULT: ['মাটির sensor কাজ করছে না', 'Sensor মাটিতে আছে কি না ও তার দেখুন।', 1],
 MAX_RUN: ['পানি দিয়েও মাটি ভিজছে না', 'পাইপ খুলে গেছে কি না, পাম্প ও sensor দেখুন। তারপর lock খুলুন।', 1], RAIN: null,
-RAIN_FAULT: ['বৃষ্টির sensor ঠিক মান দিচ্ছে না', 'Module-এর ছোট screw ঘুরিয়ে ঠিক করুন। ততক্ষণ বৃষ্টি উপেক্ষা করা হচ্ছে।'], DHT_FAULT: ['তাপমাত্রা পড়া যাচ্ছে না', 'DHT11-এর তার দেখুন। সেচে এর প্রভাব নেই।'],
+RAIN_FAULT: ['বৃষ্টির sensor পড়া যাচ্ছে না', 'Module-এর AO ও power-এর তার দেখুন। ততক্ষণ বৃষ্টি উপেক্ষা করা হচ্ছে।'], DHT_FAULT: ['তাপমাত্রা পড়া যাচ্ছে না', 'DHT11-এর তার দেখুন। সেচে এর প্রভাব নেই।'],
 };
 const cmd = (b, action, args) => busy(b, async () => { const r = await post('/api/cmd', { action, ...args }); if (r.message) toast(r.message); S = await get('/api/state'); paint(); });
 const pumpOff = b => busy(b, async () => {
@@ -744,21 +744,20 @@ const rainCal = async b => {
 if (!await busy(b, async () => { await post('/api/cmd', { action: 'rain_cal', duration: 300 }); return true; })) return;
 let dry = null;
 const now = el('p', { class: 'lb', role: 'status' }), st = el('p', { class: 'mut' });
-const live = () => { const r = S?.rain; now.textContent = r ? `এখন: ${r.doWet ? 'ভেজা' : 'শুকনো'} (${bn(r.mv)} mV)` : 'মান পাওয়া যাচ্ছে না'; };
+const live = () => { const r = S?.rain; now.textContent = r ? `এখন: ${bn(r.mv)} mV, ${r.raining ? 'ভেজা' : 'শুকনো'}` : 'মান পাওয়া যাচ্ছে না'; };
 const wetB = btn('২. ভেজা মান নিন', async e => {
-const r = S.rain, b = e.currentTarget;
-if (!r.doWet) return toast('এখনো "শুকনো" দেখাচ্ছে। আরও কয়েক ফোঁটা দিন, না বদলালে screw সামান্য উল্টো ঘোরান।');
-if (dry - r.mv < 400) return toast('শুকনো ও ভেজা মান খুব কাছাকাছি। Plate-এ আরও পানি দিন।');
-const v = Math.round((dry + r.mv) / 2);
+const mv = S.rain.mv, b = e.currentTarget;
+if (dry - mv < 400) return toast('শুকনো ও ভেজা মান খুব কাছাকাছি। Plate-এ আরও পানি দিন।');
+const v = Math.min(3200, Math.max(200, Math.round((dry + mv) / 2)));
 if (await busy(b, async () => { await post('/api/config', { rainThMv: v }); await post('/api/cmd', { action: 'rain_cal', duration: 1 }); return true; })) { c.values.rainThMv = v; closeSheet(); toast(`Rain sensor ঠিক হয়েছে, সীমা ${bn(v)} mV`); }
 }, '', { disabled: true });
-openSheet(el('h2', {}, 'Rain sensor ঠিক করুন'), now,
-el('p', {}, '১. Plate মুছে পুরো শুকনো করুন। Module-এর ছোট screw আস্তে ঘোরান, যতক্ষণ না ওপরে "শুকনো" আসে।'),
+openSheet(el('h2', {}, 'Rain sensor-এর মাপ'), now,
+el('p', {}, 'Plate মুছে পুরো শুকনো করে চাপুন। Screw ঘোরাতে হবে না।'),
 btn('১. শুকনো মান নিন', () => {
-if (S.rain.doWet) return toast('এখনো "ভেজা" দেখাচ্ছে। Screw আরেকটু ঘোরান।');
+if (S.rain.mv < 2500) return toast('মান কম দেখাচ্ছে। Plate আরও ভালো করে মুছুন।');
 dry = S.rain.mv; wetB.disabled = false; st.textContent = `শুকনো মান ${bn(dry)} mV নেওয়া হয়েছে।`;
 }), st,
-el('p', {}, '২. Plate-এ কয়েক ফোঁটা পানি দিন। ওপরে "ভেজা" এলে চাপুন।'), wetB, btn('বন্ধ করুন', closeSheet, 'alt'));
+el('p', {}, 'এবার plate-এ ৩–৪ ফোঁটা পানি দিন। মান কমে স্থির হলে চাপুন।'), wetB, btn('বন্ধ করুন', closeSheet, 'alt'));
 live(); const t = setInterval(() => sheet.open && now.isConnected ? live() : clearInterval(t), 500);
 };
 const field = (id, label, attrs = {}, hint) => { const i = el('input', { id, autocomplete: 'off', ...attrs }); return [i, el('div', { class: 'f' }, el('label', { for: id }, label), i, hint && el('small', {}, hint))]; };
@@ -775,7 +774,7 @@ g('Wi-Fi', w.online ? w.ssid : 'যুক্ত নেই', btn('Wi-Fi বাছ
 g('Notification', !isSecureContext || !globalThis.Notification ? 'এখানে চলে না' : { granted: 'চালু', denied: 'বন্ধ' }[Notification.permission] || 'বন্ধ',
 el('p', { class: 'mut' }, 'ট্যাংকে পানি শেষ হলে ফোনে জানাবে। App খোলা ও ESP32-র সঙ্গে যুক্ত থাকলে কাজ করে।'), noteBtn()),
 g('Sensor মাপজোক', 'Calibration', cal('শুকনো মাটি', () => S?.soil.mv, () => c.values.soilDryMv, 'mV', 'soilDryMv', 'Sensor শুকনো মাটিতে রেখে ৩০ সেকেন্ড পর চাপুন।'), cal('ভেজা মাটি', () => S?.soil.mv, () => c.values.soilWetMv, 'mV', 'soilWetMv', 'মাটি ভালো করে ভিজিয়ে চাপুন।'),
-el('div', { class: 'cal' }, el('div', { class: 'f' }, el('span', { class: 'lb' }, 'Rain sensor'), el('small', {}, 'Screw ঠিক করা, তারপর শুকনো ও ভেজা মাপ।')), btn('শুরু করুন', e => rainCal(e.currentTarget), 'alt')),
+el('div', { class: 'cal' }, el('div', { class: 'f' }, el('span', { class: 'lb' }, 'Rain sensor'), el('small', {}, 'শুকনো ও ভেজা plate-এর মাপ।')), btn('শুরু করুন', e => rainCal(e.currentTarget), 'alt')),
 cal('খালি ট্যাংক', () => S?.tank.valid ? Math.round(S.tank.cm * 10) : null, () => c.values.dEmptyMm, 'mm', 'dEmptyMm', 'ট্যাংক খালি করে চাপুন।'), cal('ভরা ট্যাংক', () => S?.tank.valid ? Math.round(S.tank.cm * 10) : null, () => c.values.dFullMm, 'mm', 'dFullMm', 'ট্যাংক ভরে চাপুন।')),
 g('PIN', n.pinSet ? 'সেট করা আছে' : 'নেই', btn('PIN বদলান', async () => { if (n.pinSet) { try { await post('/api/auth'); } catch (e) { return toast(e.message); } } if (await createPin()) toast('নতুন PIN সংরক্ষিত'); }), btn('এই ফোন থেকে PIN মুছুন', () => { savePin('', false); toast('এই ফোন থেকে PIN মোছা হয়েছে'); }, 'alt')),
 g('Telegram', n.tgLinked ? 'যুক্ত' : n.tgSet ? '/start বাকি' : 'বন্ধ', ttF, el('p', { class: 'mut' }, 'Telegram চালু থাকলে Bluetooth শুধু ESP32 চালুর পর প্রথম ৫ মিনিট পাওয়া যায় (memory সীমিত)। পরে লাগলে ESP32-র EN বোতাম চাপুন।'), el('div', { class: 'row grow' }, btn('সংরক্ষণ করুন', e => tt.value ? netSave(e.currentTarget, { tgToken: tt.value }) : toast('Token লিখুন')), n.tgSet && btn('পরীক্ষার বার্তা', e => cmd(e.currentTarget, 'telegram_test'), 'alt'))),

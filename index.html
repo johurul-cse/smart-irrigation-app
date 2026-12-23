@@ -202,7 +202,7 @@ const locked = s.tank <= c.tankEmptyPct;
 if (locked) al.push('TANK_EMPTY'); if (s.tank <= c.tankLowPct) al.push('TANK_LOW'); if (s.tank >= c.tankFullPct) al.push('TANK_FULL'); if (s.rain) al.push('RAIN');
 const st = s.mode === 'MANUAL' ? (s.pump ? 'MANUAL_RUN' : 'MANUAL_IDLE') : s.pump ? 'WATERING' : locked ? 'TANK_LOCK' : s.rain ? 'RAIN_PAUSE' : 'MONITORING';
 return { fw: 'ডেমো', id: 'DEMO', upS: 5400, time: now / 1000 | 0, mode: s.mode, state: st, stateText: '', block: locked ? 'TANK_EMPTY' : 'NONE', blockText: '', pump: s.pump, runS: s.pump ? (now - s.since) / 1000 | 0 : 0, manualLeftS: s.pump && s.mode === 'MANUAL' ? Math.ceil((s.left - now) / 1000) : 0, cyclesToday: s.cycles, pumpSecToday: Math.round(s.pumpS), strikes: 0, ready: true, pinSet: true,
-soil: { pct: Math.round(s.soil), mv: 2000, valid: true, fault: false }, rain: { raining: s.rain, mv: 3000, valid: true, fault: false }, tank: { pct: Math.round(s.tank), cm: 12 - s.tank * .08, valid: true, fault: false, locked }, dht: { t: s.t, h: s.h, valid: true, fault: false },
+soil: { pct: Math.round(s.soil), mv: 2000, valid: true, fault: false }, rain: { raining: s.rain, doWet: s.rain, mv: s.rain ? 1900 : 3050, valid: true, fault: false }, tank: { pct: Math.round(s.tank), cm: 12 - s.tank * .08, valid: true, fault: false, locked }, dht: { t: s.t, h: s.h, valid: true, fault: false },
 th: { dry: c.soilDryTh, wet: c.soilWetTh, empty: c.tankEmptyPct, low: c.tankLowPct, full: c.tankFullPct, manualMax: c.manualMaxS },
 alerts: al.map(id => ({ id, muted: false })), wifi: { online: true, ssid: this.ssid, ip: '192.168.1.105', rssi: -54, ap: false }, telegram: { configured: false, linked: false }, mqtt: { configured: true, connected: true }, lastEvent: this.seq, lcd: true, heap: 120000 };
 }
@@ -740,6 +740,27 @@ const bad = check({ ...c.values, [key]: v }); if (bad) return toast(bad);
 await save(b, { [key]: v }, `${label}: ${bn(v)} ${unit} সংরক্ষিত`); c.values[key] = v; t.textContent = `সংরক্ষিত: ${bn(v)} ${unit}`;
 }, 'alt'));
 };
+const rainCal = async b => {
+if (!await busy(b, async () => { await post('/api/cmd', { action: 'rain_cal', duration: 300 }); return true; })) return;
+let dry = null;
+const now = el('p', { class: 'lb', role: 'status' }), st = el('p', { class: 'mut' });
+const live = () => { const r = S?.rain; now.textContent = r ? `এখন: ${r.doWet ? 'ভেজা' : 'শুকনো'} (${bn(r.mv)} mV)` : 'মান পাওয়া যাচ্ছে না'; };
+const wetB = btn('২. ভেজা মান নিন', async e => {
+const r = S.rain, b = e.currentTarget;
+if (!r.doWet) return toast('এখনো "শুকনো" দেখাচ্ছে। আরও কয়েক ফোঁটা দিন, না বদলালে screw সামান্য উল্টো ঘোরান।');
+if (dry - r.mv < 400) return toast('শুকনো ও ভেজা মান খুব কাছাকাছি। Plate-এ আরও পানি দিন।');
+const v = Math.round((dry + r.mv) / 2);
+if (await busy(b, async () => { await post('/api/config', { rainThMv: v }); await post('/api/cmd', { action: 'rain_cal', duration: 1 }); return true; })) { c.values.rainThMv = v; closeSheet(); toast(`Rain sensor ঠিক হয়েছে, সীমা ${bn(v)} mV`); }
+}, '', { disabled: true });
+openSheet(el('h2', {}, 'Rain sensor ঠিক করুন'), now,
+el('p', {}, '১. Plate মুছে পুরো শুকনো করুন। Module-এর ছোট screw আস্তে ঘোরান, যতক্ষণ না ওপরে "শুকনো" আসে।'),
+btn('১. শুকনো মান নিন', () => {
+if (S.rain.doWet) return toast('এখনো "ভেজা" দেখাচ্ছে। Screw আরেকটু ঘোরান।');
+dry = S.rain.mv; wetB.disabled = false; st.textContent = `শুকনো মান ${bn(dry)} mV নেওয়া হয়েছে।`;
+}), st,
+el('p', {}, '২. Plate-এ কয়েক ফোঁটা পানি দিন। ওপরে "ভেজা" এলে চাপুন।'), wetB, btn('বন্ধ করুন', closeSheet, 'alt'));
+live(); const t = setInterval(() => sheet.open && now.isConnected ? live() : clearInterval(t), 500);
+};
 const field = (id, label, attrs = {}, hint) => { const i = el('input', { id, autocomplete: 'off', ...attrs }); return [i, el('div', { class: 'f' }, el('label', { for: id }, label), i, hint && el('small', {}, hint))]; };
 const [mh, mhF] = field('mqHost', 'Broker-এর ঠিকানা', { value: n.mqHost, maxlength: 63 }), [mp, mpF] = field('mqPort', 'Port', { value: n.mqPort || 1883, inputmode: 'numeric' }), [mu, muF] = field('mqUser', 'Username', { value: n.mqUser, maxlength: 32 }), [mw, mwF] = field('mqPass', 'Password', { type: 'password', maxlength: 64 }, n.mqPassSet ? 'খালি রাখলে আগেরটাই থাকবে।' : '');
 const [tt, ttF] = field('tg', 'Bot token', { type: 'password', maxlength: 90 }, 'BotFather থেকে পাওয়া token। সংরক্ষণের পর bot-এ /start লিখুন।');
@@ -754,6 +775,7 @@ g('Wi-Fi', w.online ? w.ssid : 'যুক্ত নেই', btn('Wi-Fi বাছ
 g('Notification', !isSecureContext || !globalThis.Notification ? 'এখানে চলে না' : { granted: 'চালু', denied: 'বন্ধ' }[Notification.permission] || 'বন্ধ',
 el('p', { class: 'mut' }, 'ট্যাংকে পানি শেষ হলে ফোনে জানাবে। App খোলা ও ESP32-র সঙ্গে যুক্ত থাকলে কাজ করে।'), noteBtn()),
 g('Sensor মাপজোক', 'Calibration', cal('শুকনো মাটি', () => S?.soil.mv, () => c.values.soilDryMv, 'mV', 'soilDryMv', 'Sensor শুকনো মাটিতে রেখে ৩০ সেকেন্ড পর চাপুন।'), cal('ভেজা মাটি', () => S?.soil.mv, () => c.values.soilWetMv, 'mV', 'soilWetMv', 'মাটি ভালো করে ভিজিয়ে চাপুন।'),
+el('div', { class: 'cal' }, el('div', { class: 'f' }, el('span', { class: 'lb' }, 'Rain sensor'), el('small', {}, 'Screw ঠিক করা, তারপর শুকনো ও ভেজা মাপ।')), btn('শুরু করুন', e => rainCal(e.currentTarget), 'alt')),
 cal('খালি ট্যাংক', () => S?.tank.valid ? Math.round(S.tank.cm * 10) : null, () => c.values.dEmptyMm, 'mm', 'dEmptyMm', 'ট্যাংক খালি করে চাপুন।'), cal('ভরা ট্যাংক', () => S?.tank.valid ? Math.round(S.tank.cm * 10) : null, () => c.values.dFullMm, 'mm', 'dFullMm', 'ট্যাংক ভরে চাপুন।')),
 g('PIN', n.pinSet ? 'সেট করা আছে' : 'নেই', btn('PIN বদলান', async () => { if (n.pinSet) { try { await post('/api/auth'); } catch (e) { return toast(e.message); } } if (await createPin()) toast('নতুন PIN সংরক্ষিত'); }), btn('এই ফোন থেকে PIN মুছুন', () => { savePin('', false); toast('এই ফোন থেকে PIN মোছা হয়েছে'); }, 'alt')),
 g('Telegram', n.tgLinked ? 'যুক্ত' : n.tgSet ? '/start বাকি' : 'বন্ধ', ttF, el('p', { class: 'mut' }, 'Telegram চালু থাকলে Bluetooth শুধু ESP32 চালুর পর প্রথম ৫ মিনিট পাওয়া যায় (memory সীমিত)। পরে লাগলে ESP32-র EN বোতাম চাপুন।'), el('div', { class: 'row grow' }, btn('সংরক্ষণ করুন', e => tt.value ? netSave(e.currentTarget, { tgToken: tt.value }) : toast('Token লিখুন')), n.tgSet && btn('পরীক্ষার বার্তা', e => cmd(e.currentTarget, 'telegram_test'), 'alt'))),

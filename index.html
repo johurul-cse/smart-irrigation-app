@@ -524,17 +524,19 @@ if (!S || link.kind === 'demo') return;
 if (!S.wifi.online) wifiSheet(true);
 else if (!S.pinSet) createPin();
 }
+const viaAp = location.hostname === '192.168.4.1';               // ESP32-র নিজের Wi-Fi দিয়ে খোলা
 function paintLink() {
 const b = $('#linkBtn'), t = b.lastElementChild;
 b.className = 'link' + (link?.kind === 'demo' ? ' demo' : live ? ' ok' : '');
-t.textContent = !link ? 'যুক্ত নেই' : link.kind === 'demo' ? 'ডেমো' : !live ? 'খোঁজা হচ্ছে…' : link.kind === 'ble' ? 'Bluetooth' : S.wifi.ssid || 'Wi-Fi';
+t.textContent = !link ? 'যুক্ত নেই' : link.kind === 'demo' ? 'ডেমো' : !live ? 'খোঁজা হচ্ছে…' : link.kind === 'ble' ? 'Bluetooth' : viaAp ? 'সরাসরি' : S.wifi.ssid || 'Wi-Fi';
 }
 $('#linkBtn').onclick = () => {
 if (!link) return toast('নিচের বোতাম দিয়ে যুক্ত হোন');
 const w = S?.wifi || {};
 openSheet(el('h2', {}, link.kind === 'demo' ? 'ডেমো চলছে' : live ? 'ESP32 যুক্ত আছে' : 'ESP32-কে খোঁজা হচ্ছে'),
 link.kind === 'demo' ? el('p', {}, 'এখানকার সব মান বানানো। আসল বাগান দেখতে ESP32-তে যুক্ত হোন।')
-: el('p', {}, w.online ? `ESP32 "${w.ssid}" Wi-Fi-তে আছে, ঠিকানা ${w.ip}।` : 'ESP32 এখন কোনো Wi-Fi-তে নেই। Bluetooth দিয়ে সব নিয়ন্ত্রণ চলবে।'),
+: el('p', {}, w.online ? `ESP32 "${w.ssid}" Wi-Fi-তে আছে, ঠিকানা ${w.ip}।` : 'ESP32 এখন কোনো router-এ নেই। এতে সমস্যা নেই, সব নিয়ন্ত্রণ চলবে।'),
+link.kind !== 'demo' && w.apName && el('p', {}, `অন্য ফোন বা laptop থেকে চালাতে সেটির Wi-Fi তালিকায় "${w.apName}" বাছুন, তারপর browser-এ http://192.168.4.1 খুলুন। Internet লাগে না।`),
 link.kind === 'ble' && w.online && el('p', {}, 'একই Wi-Fi-তে থাকলে browser-এ ', el('a', { href: `http://${w.ip}/`, target: '_blank', rel: 'noopener' }, `http://${w.ip}/`), ' খুললেও এই app পাবেন।'),
 el('div', { class: 'row grow' }, btn('Wi-Fi বদলান', () => wifiSheet()), btn(link.kind === 'wifi' ? 'বন্ধ করুন' : 'সংযোগ কাটুন', () => {
 closeSheet(); if (link.kind === 'wifi') return;
@@ -600,7 +602,7 @@ SOAKING: () => ['পানি মাটিতে ছড়াচ্ছে', 'এ
 RAIN_PAUSE: () => ['বৃষ্টির জন্য সেচ থেমে আছে', 'বৃষ্টি থামার কিছুক্ষণ পর আবার শুরু হবে।'],
 TANK_LOCK: s => s.tank.fault ? ['ট্যাংকের পানি মাপা যাচ্ছে না', 'তাই Auto থেমে আছে।'] : ['ট্যাংকে পানি নেই', 'মোটর বন্ধ আছে। পানি ভরলে Auto নিজে থেকেই আবার চলবে।'],
 FAULT_LOCK: s => ['সেচ বন্ধ আছে', s.blockText && s.block !== 'NONE' ? s.blockText : 'নিচের সতর্কতা দেখুন।'],
-MANUAL_IDLE: s => s.rain?.raining ? ['বৃষ্টি হচ্ছে, পাম্প বন্ধ', 'বৃষ্টি থামলে বা rain sensor শুকালে আবার চালানো যাবে।'] : ['পাম্প বন্ধ আছে', 'আপনি না চালালে পানি দেবে না।' + (s.wifi.online ? '' : ' তবে Wi-Fi ছাড়া ১০ মিনিট কাটলে গাছ বাঁচাতে Auto নিজে চালু হয়।')],
+MANUAL_IDLE: s => s.rain?.raining ? ['বৃষ্টি হচ্ছে, পাম্প বন্ধ', 'বৃষ্টি থামলে বা rain sensor শুকালে আবার চালানো যাবে।'] : ['পাম্প বন্ধ আছে', 'আপনি না চালালে পানি দেবে না।' + (s.wifi.online ? '' : ' তবে কেউ যুক্ত না থাকলে ১০ মিনিট পর গাছ বাঁচাতে Auto নিজে চালু হয়।')],
 MANUAL_RUN: () => ['পাম্প চলছে', 'সময় শেষ হলে নিজে বন্ধ হবে।'],
 };
 const ALERT = {
@@ -676,8 +678,8 @@ update = null;
 const ble = btn('Bluetooth দিয়ে যুক্ত হোন', e => busy(e.currentTarget, () => viaBluetooth(ble)));
 fill(panel, el('div', {}, el('h2', {}, 'আপনার বাগানের সঙ্গে যুক্ত হোন'), el('p', { class: 'mut' }, 'ESP32 চালু করে কাছে দাঁড়ান। তালিকায় SmartIrrigation নামটি বাছুন, তারপর Wi-Fi ঠিক করে নেবেন।')),
 ble, btn('ডেমো দেখুন', () => connect(new DemoLink()), 'alt'),
-sec(el('h3', {}, 'Wi-Fi দিয়ে খুলতে চাইলে'), el('p', {}, 'ফোন ও ESP32 একই Wi-Fi-তে থাকলে browser-এ ', el('a', { href: 'http://smart-irrigation.local/' }, 'smart-irrigation.local'), ' খুলুন।'),
-el('p', { class: 'mut' }, 'ESP32 এখনো কোনো Wi-Fi না চিনলে নিজের SmartIrrigation নামের hotspot চালু করে। তাতে যুক্ত হয়ে http://192.168.4.1 খুললেও হবে।')));
+sec(el('h3', {}, 'যেকোনো ফোন বা laptop থেকে'), el('p', {}, 'Wi-Fi তালিকায় ESP32-র নিজের নেটওয়ার্ক SmartIrrigation বাছুন, তারপর browser-এ ', el('a', { href: 'http://192.168.4.1/' }, 'http://192.168.4.1'), ' খুলুন। Router বা internet লাগে না।'),
+el('p', { class: 'mut' }, 'ফোন ও ESP32 একই router-এ থাকলে ', el('a', { href: 'http://smart-irrigation.local/' }, 'smart-irrigation.local'), ' খুললেও হবে।')));
 }
 async function getEvents(max) {                // ESP32 একবারে অল্প কটা দেয় (RAM), তাই পাতায় পাতায়
 const all = [];

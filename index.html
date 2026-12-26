@@ -188,7 +188,7 @@ const s = this.s, now = Date.now(), dt = Math.min(5, (now - this.last) / 1000); 
 if (s.pump) {
 s.soil = Math.min(100, s.soil + dt * 1.6); s.tank = Math.max(0, s.tank - dt * 1.1); s.pumpS += dt;
 if (s.tank <= this.cfg.tankEmptyPct) this.stop('ট্যাংক খালি');
-else if (s.mode === 'AUTO' && s.rain) this.stop('বৃষ্টি');
+else if (s.rain) this.stop('বৃষ্টি');
 else if (s.mode === 'AUTO' ? s.soil >= this.cfg.soilWetTh : now > s.left) this.stop(s.mode === 'AUTO' ? 'মাটি যথেষ্ট ভিজেছে' : 'সময় শেষ');
 } else {
 s.soil = Math.max(5, Math.min(100, s.soil + dt * (s.rain ? .5 : -.35)));
@@ -224,6 +224,7 @@ const act = a.action; let msg = 'ঠিক আছে';
 if (act === 'pump_on') {
 if (s.mode !== 'MANUAL') return ok({ ok: false, message: 'আগে Manual mode চালু করুন' }, 409);
 if (s.tank <= this.cfg.tankEmptyPct) return ok({ ok: false, message: 'পাম্প চালু করা যায়নি — ট্যাংকে পানি নেই, পানি তুলুন' }, 409);
+if (s.rain) return ok({ ok: false, message: 'পাম্প চালু করা যায়নি — বৃষ্টি হচ্ছে; থামলে বা rain sensor শুকালে চলবে' }, 409);
 const d = Math.min(+a.duration || 30, this.cfg.manualMaxS); s.pump = true; s.since = Date.now(); s.left = s.since + d * 1000; this.ev('পাম্প চালু হলো (Manual)', 1); msg = 'পাম্প চালু';
 } else if (act === 'pump_off') this.stop('আপনি বন্ধ করেছেন');
 else if (act === 'mode_auto' || act === 'mode_manual') { this.stop('mode বদল'); s.mode = act === 'mode_auto' ? 'AUTO' : 'MANUAL'; }
@@ -599,7 +600,7 @@ SOAKING: () => ['পানি মাটিতে ছড়াচ্ছে', 'এ
 RAIN_PAUSE: () => ['বৃষ্টির জন্য সেচ থেমে আছে', 'বৃষ্টি থামার কিছুক্ষণ পর আবার শুরু হবে।'],
 TANK_LOCK: s => s.tank.fault ? ['ট্যাংকের পানি মাপা যাচ্ছে না', 'তাই Auto থেমে আছে।'] : ['ট্যাংকে পানি নেই', 'মোটর বন্ধ আছে। পানি ভরলে Auto নিজে থেকেই আবার চলবে।'],
 FAULT_LOCK: s => ['সেচ বন্ধ আছে', s.blockText && s.block !== 'NONE' ? s.blockText : 'নিচের সতর্কতা দেখুন।'],
-MANUAL_IDLE: s => ['পাম্প বন্ধ আছে', 'আপনি না চালালে পানি দেবে না।' + (s.wifi.online ? '' : ' তবে Wi-Fi ছাড়া ১০ মিনিট কাটলে গাছ বাঁচাতে Auto নিজে চালু হয়।')],
+MANUAL_IDLE: s => s.rain?.raining ? ['বৃষ্টি হচ্ছে, পাম্প বন্ধ', 'বৃষ্টি থামলে বা rain sensor শুকালে আবার চালানো যাবে।'] : ['পাম্প বন্ধ আছে', 'আপনি না চালালে পানি দেবে না।' + (s.wifi.online ? '' : ' তবে Wi-Fi ছাড়া ১০ মিনিট কাটলে গাছ বাঁচাতে Auto নিজে চালু হয়।')],
 MANUAL_RUN: () => ['পাম্প চলছে', 'সময় শেষ হলে নিজে বন্ধ হবে।'],
 };
 const ALERT = {
@@ -748,7 +749,7 @@ const live = () => { const r = S?.rain; now.textContent = r ? `এখন: ${bn(r
 const wetB = btn('২. ভেজা মান নিন', async e => {
 const mv = S.rain.mv, b = e.currentTarget;
 if (dry - mv < 400) return toast('শুকনো ও ভেজা মান খুব কাছাকাছি। Plate-এ আরও পানি দিন।');
-const v = Math.min(3200, Math.max(200, Math.round((dry + mv) / 2)));
+const v = Math.min(3200, dry - 200);   // শুকনোর একটু নিচে, যাতে এক-দুই ফোঁটাও ধরা পড়ে
 if (await busy(b, async () => { await post('/api/config', { rainThMv: v }); await post('/api/cmd', { action: 'rain_cal', duration: 1 }); return true; })) { c.values.rainThMv = v; closeSheet(); toast(`Rain sensor ঠিক হয়েছে, সীমা ${bn(v)} mV`); }
 }, '', { disabled: true });
 openSheet(el('h2', {}, 'Rain sensor-এর মাপ'), now,
